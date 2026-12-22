@@ -5,6 +5,7 @@
 #include "gui/sharing.h"
 #include "gui/theme.h"
 #include "accountdialogs.h"
+#include "appicon.h"
 #include "mainwindow.h"
 
 #include <QApplication>
@@ -46,11 +47,11 @@ int main(int argc, char **argv)
         Storage::instance().setFile(parser.value(storageOption));
     Api::instance().setServer(parser.value(serverOption));
     applyTheme();
+    applyAppIcon();
     if (parser.isSet(languageOption))
         I18n::instance().setLanguage(parser.value(languageOption).toUpper());
 
     MainWindow window;
-    window.setWindowIcon(QIcon(QStringLiteral(":/flaci/images/flaLogo.png")));
     window.show();
     static const QMap<QString, ModuleId> modules{{QStringLiteral("languages"), ModuleId::Languages},
                                                  {QStringLiteral("regexp"), ModuleId::RegExp},

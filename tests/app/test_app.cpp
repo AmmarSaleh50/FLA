@@ -1,4 +1,5 @@
 // The whole program: every module in both languages and the ways from one module to another.
+#include "app/appicon.h"
 #include "app/mainwindow.h"
 #include "app/moduleicons.h"
 #include "app/themepicker.h"
@@ -152,6 +153,27 @@ private slots:
         QCOMPARE(currentThemeMode(), ThemeMode::System);
         press("theme", int(ColorTheme::Classic));
         press("mode", int(ThemeMode::Light));
+    }
+
+    void icons()
+    {
+        auto *picker = m_window->findChild<ThemePicker *>();
+        QCOMPARE(QLatin1String(AppIcons[currentAppIcon()].name), QLatin1String("tape")); // without a choice
+        QSet<QByteArray> pictures;
+        for (int i = 0; i < int(std::size(AppIcons)); ++i) {
+            picker->findChild<QAbstractButton *>(QStringLiteral("icon%1").arg(i))->click();
+            QCOMPARE(currentAppIcon(), i);
+            for (int size : {16, 48, 256}) {
+                const QImage shown = m_window->windowIcon().pixmap(QSize(size, size), 1.0).toImage();
+                QCOMPARE(shown, appIcon(i).pixmap(QSize(size, size), 1.0).toImage());
+                QCOMPARE(shown.pixelColor(size / 2, size / 2).alpha(), 255);
+                pictures.insert(QByteArray(reinterpret_cast<const char *>(shown.constBits()), shown.sizeInBytes()));
+            }
+        }
+        QCOMPARE(pictures.size(), 3 * std::size(AppIcons));
+        QCOMPARE(Storage::instance().value(QStringLiteral("appIcon")), QStringLiteral("robot"));
+        picker->findChild<QAbstractButton *>(QStringLiteral("icon%1").arg(DefaultAppIcon))->click();
+        grab(*picker, QStringLiteral("icon_picker.png"));
     }
 
     /// The start page is an automaton that reads letters.

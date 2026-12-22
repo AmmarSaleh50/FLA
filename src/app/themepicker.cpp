@@ -1,4 +1,5 @@
 #include "themepicker.h"
+#include "appicon.h"
 #include "core/i18n.h"
 #include "gui/chalk.h"
 #include "gui/theme.h"
@@ -6,6 +7,7 @@
 #include <QButtonGroup>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QPainter>
 #include <QPainterPath>
 #include <QToolButton>
@@ -16,6 +18,7 @@ namespace {
 
 constexpr QSize PreviewSize(196, 142);
 constexpr int PictureHeight = 104;
+constexpr int IconChoiceSize = 62, IconsPerRow = 6;
 constexpr std::pair<ThemeMode, const char *> Modes[] = {
     {ThemeMode::System, "THEMESYSTEM"}, {ThemeMode::Light, "THEMELIGHT"}, {ThemeMode::Dark, "THEMEDARK"}};
 
@@ -109,6 +112,31 @@ private:
     ColorTheme m_theme;
 };
 
+/// One of the icons of the program.
+class IconChoice : public QToolButton {
+public:
+    explicit IconChoice(int index)
+    {
+        setCheckable(true);
+        setFixedSize(IconChoiceSize, IconChoiceSize);
+        setCursor(Qt::PointingHandCursor);
+        setIcon(appIcon(index));
+        setObjectName(QStringLiteral("icon%1").arg(index));
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        icon().paint(&painter, rect().adjusted(7, 7, -7, -7));
+        if (!isChecked() && !underMouse() && !hasFocus())
+            return;
+        painter.setPen(QPen(isChecked() ? color::Accent() : color::Weak(), isChecked() ? 3 : 2));
+        painter.drawRoundedRect(QRectF(rect()).adjusted(3, 3, -3, -3), 14, 14);
+    }
+};
+
 } // namespace
 
 ThemePicker::ThemePicker(QWidget *parent) : QWidget(parent)
@@ -143,6 +171,30 @@ ThemePicker::ThemePicker(QWidget *parent) : QWidget(parent)
         row->addWidget(button, 1);
     }
     layout->addLayout(row);
+    m_iconTitle = new QLabel;
+    setThemedStyle(m_iconTitle, QStringLiteral("color: @Caption; font-size: 13px; font-weight: normal;"));
+    auto *divider = new QHBoxLayout; // a line with the title in its middle
+    divider->setContentsMargins(0, 6, 0, 0);
+    divider->setSpacing(12);
+    divider->addWidget(m_iconTitle);
+    for (int place : {0, 2}) {
+        auto *line = new QWidget;
+        line->setAttribute(Qt::WA_StyledBackground);
+        line->setFixedHeight(1);
+        setThemedStyle(line, QStringLiteral("background: @BorderStrong;"));
+        divider->insertWidget(place, line, 1);
+    }
+    layout->addLayout(divider);
+    auto *icons = new QGridLayout;
+    icons->setSpacing(4);
+    m_icons = new QButtonGroup(this);
+    for (int i = 0; i < int(std::size(AppIcons)); ++i) {
+        auto *choice = new IconChoice(i);
+        m_icons->addButton(choice, i);
+        icons->addWidget(choice, i / IconsPerRow, i % IconsPerRow, Qt::AlignCenter);
+    }
+    layout->addLayout(icons);
+    connect(m_icons, &QButtonGroup::idClicked, this, &setAppIcon);
     connect(m_themes, &QButtonGroup::idClicked, this, [](int id) { setColorTheme(ColorTheme(id)); });
     connect(m_modes, &QButtonGroup::idClicked, this, [](int id) { setThemeMode(ThemeMode(id)); });
     connect(&ThemeNotifier::instance(), &ThemeNotifier::changed, this, &ThemePicker::showCurrent);
@@ -154,6 +206,7 @@ void ThemePicker::showCurrent()
 {
     m_themes->button(int(colorTheme()))->setChecked(true);
     m_modes->button(int(currentThemeMode()))->setChecked(true);
+    m_icons->button(currentAppIcon())->setChecked(true);
     update();
 }
 
@@ -163,6 +216,9 @@ void ThemePicker::retranslate()
         m_themes->button(int(theme))->setText(T(QString::fromLatin1(nameKey(theme))));
     for (const auto &[mode, key] : Modes)
         m_modes->button(int(mode))->setText(T(QString::fromLatin1(key)));
+    m_iconTitle->setText(T("ICON"));
+    for (int i = 0; i < int(std::size(AppIcons)); ++i)
+        m_icons->button(i)->setToolTip(T(QString::fromLatin1(AppIcons[i].title)));
 }
 
 } // namespace flaci::gui

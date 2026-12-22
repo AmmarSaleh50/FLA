@@ -37,6 +37,26 @@ The brush in the header opens the choice of the theme. Each one has a dark and a
 
 More about them: [Changing themes](#changing-themes).
 
+The same menu offers twelve icons for the program (the third one is the default):
+
+<p>
+  <img src="resources/icons/delta.svg" alt="Icon delta" width="72">
+  <img src="resources/icons/letters.svg" alt="Icon letters" width="72">
+  <img src="resources/icons/tape.svg" alt="Icon tape" width="72">
+  <img src="resources/icons/words.svg" alt="Icon words" width="72">
+  <img src="resources/icons/graph.svg" alt="Icon graph" width="72">
+  <img src="resources/icons/transition.svg" alt="Icon transition" width="72">
+  <img src="resources/icons/hierarchy.svg" alt="Icon hierarchy" width="72">
+  <img src="resources/icons/tree.svg" alt="Icon tree" width="72">
+  <img src="resources/icons/start.svg" alt="Icon start" width="72">
+  <img src="resources/icons/key.svg" alt="Icon key" width="72">
+  <img src="resources/icons/arrival.svg" alt="Icon arrival" width="72">
+  <img src="resources/icons/robot.svg" alt="Icon robot" width="72">
+</p>
+
+The window and the taskbar change at once, and the choice is kept under the key `appIcon`. The exe file and shortcuts to it
+keep the default icon.
+
 ## Modules and branches
 
 | Branch | Content |
@@ -102,6 +122,10 @@ The design comes from the subject:
 - The first card of the lists of grammars and automata creates a new item.
 
 Animations are left out if they are switched off in the settings of Windows.
+
+The icons are `resources/icons/*.svg`; `<name>-small.svg` is used up to 24 pixels if it exists. A new one has to be added to
+`AppIcons` in `src/app/appicon.h`, `flaci.qrc` and the texts. The exe file has `resources/images/flaLogo.ico`, a copy of the
+default icon.
 
 For changes to the source code:
 

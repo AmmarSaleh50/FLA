@@ -11,7 +11,19 @@
     <file>fonts/RecursiveSansCslSt-ExtraBd.ttf</file>
     <file>fonts/RecursiveMonoCslSt-Med.ttf</file>
     <file>fonts/RecursiveMonoLnrSt-Bold.ttf</file>
-    <file>images/flaLogo.png</file>
+    <file>icons/delta.svg</file>
+    <file>icons/letters.svg</file>
+    <file>icons/tape.svg</file>
+    <file>icons/tape-small.svg</file>
+    <file>icons/words.svg</file>
+    <file>icons/graph.svg</file>
+    <file>icons/transition.svg</file>
+    <file>icons/hierarchy.svg</file>
+    <file>icons/tree.svg</file>
+    <file>icons/start.svg</file>
+    <file>icons/key.svg</file>
+    <file>icons/arrival.svg</file>
+    <file>icons/robot.svg</file>
     <file>images/chevron.png</file>
     <file>images/chevron@2x.png</file>
   </qresource>

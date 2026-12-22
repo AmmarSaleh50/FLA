@@ -1,9 +1,10 @@
-// Panel to choose a theme and its light or dark variant, shown in a menu.
+// Panel to choose a theme, its light or dark variant and the icon of the program, shown in a menu.
 #pragma once
 #include <QWidget>
 
 class QAbstractButton;
 class QButtonGroup;
+class QLabel;
 
 namespace flaci::gui {
 
@@ -18,6 +19,8 @@ private:
 
     QButtonGroup *m_themes;
     QButtonGroup *m_modes;
+    QLabel *m_iconTitle;
+    QButtonGroup *m_icons;
 };
 
 } // namespace flaci::gui
