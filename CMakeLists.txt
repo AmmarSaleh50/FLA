@@ -67,8 +67,8 @@ install(CODE [[get_filename_component(CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREF
 install(TARGETS fla BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 qt_finalize_target(fla) # collects the plugins to install
 if(WIN32) # the script of qt_generate_deploy_app_script fails in directories with spaces
-    if(Qt6_VERSION VERSION_GREATER_EQUAL 6.7) # an unused plugin for touch tables brings the network module of Qt
-        set(deploy_options "DEPLOY_TOOL_OPTIONS --skip-plugin-types generic,networkinformation,tls")
+    if(Qt6_VERSION VERSION_GREATER_EQUAL 6.7) # without files that FLA does not use, e.g. the network module
+        set(deploy_options "DEPLOY_TOOL_OPTIONS --skip-plugin-types generic,networkinformation,tls --no-opengl-sw --no-system-d3d-compiler")
     endif()
     qt_generate_deploy_script(TARGET fla OUTPUT_SCRIPT deploy_script
         CONTENT "qt_deploy_runtime_dependencies(EXECUTABLE \"$<TARGET_FILE:fla>\" GENERATE_QT_CONF ${deploy_options})")

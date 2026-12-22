@@ -62,7 +62,7 @@ jobs:
           directory=FLA-$version-linux-x86_64
           cmake --install build --prefix $directory
           # libraries that many systems do not have installed
-          for name in cursor icccm image keysyms render-util util; do
+          for name in cursor icccm image keysyms randr render render-util shape shm sync util xfixes xkb; do
               file=$(ls /usr/lib/x86_64-linux-gnu/libxcb-$name.so.? | head -1)
               cp -L $file $directory/lib/
               chmod u+w $directory/lib/$(basename $file)

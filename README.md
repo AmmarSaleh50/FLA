@@ -6,6 +6,7 @@
 [![Fedora](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/fedora.yml?branch=main&label=Fedora&logo=fedora&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/fedora.yml)
 [![Arch Linux](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/arch.yml?branch=main&label=Arch%20Linux&logo=archlinux&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/arch.yml)
 [![Windows](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/windows.yml?branch=main&label=Windows&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEgMWgxMHYxMEgxek0xMyAxaDEwdjEwSDEzek0xIDEzaDEwdjEwSDF6TTEzIDEzaDEwdjEwSDEzeiIvPjwvc3ZnPg%3D%3D)](https://github.com/AmmarSaleh50/FLA/actions/workflows/windows.yml)
+[![macOS](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/macos.yml?branch=main&label=macOS&logo=apple&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/macos.yml)
 
 **F**ormal **L**anguages and **A**utomata: a native C++23/Qt 6 port of the theory part of
 [FLACI](https://github.com/gitmh/FLACI), the learning environment by Michael Hielscher. Ported from commit `dd4a8ce`.
@@ -98,7 +99,7 @@ Svg and Test. The program contains no JavaScript and no JavaScript engine.
 |---|---|
 | [Linux](#linux) | Debian 13, Ubuntu 24.04 and 26.04, Fedora, Arch Linux |
 | [Windows](#windows) | Windows 11 with MinGW 13.1 |
-| [macOS](#macos) | Not tried on a Mac yet |
+| [macOS](#macos) | macOS on Apple silicon with Apple Clang 21 and the Qt of Homebrew |
 
 ### Linux
 
@@ -193,9 +194,6 @@ program needs and can be copied to other computers.
 
 ### macOS
 
-These steps have not been tried on a Mac yet. The source has been checked with Clang 19 and libc++, the standard library that
-macOS uses.
-
 **1. Install the tools.** Qt needs [Xcode](https://apps.apple.com/app/xcode/id497799835) 16 or later. The rest comes from
 [Homebrew](https://brew.sh):
 
@@ -227,8 +225,8 @@ After every push and for every pull request, GitHub builds FLA with the commands
 on each system separately. The badges at the top show the results for `main`: a red one means that FLA does not build or a test
 fails on that system. A click on it leads to the logs.
 
-GitHub does not always have a free Mac, so the check for macOS also runs every night. It gets a badge as soon as it has passed for
-the first time.
+GitHub does not always have a free Mac, so the check for macOS also runs every night. If its badge is red, the reason may only be
+that no Mac was available.
 
 The checks are defined in `.github/workflows`, one file for each system. Debian, Ubuntu 26.04, Fedora and Arch Linux share the
 steps in `linux.yml`. When a command of this section changes, change it there too.

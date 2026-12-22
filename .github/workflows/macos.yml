@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v7
       - run: brew install git cmake ninja qtbase qtsvg
       - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix)"
-      - run: cmake --build build -- -k 0
+      - run: cmake --build build
       - run: ctest --test-dir build -j 3 --output-on-failure
       - name: Start the program
         env:
