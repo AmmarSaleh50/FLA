@@ -225,8 +225,8 @@ After every push and for every pull request, GitHub builds FLA with the commands
 on each system separately. The badges at the top show the results for `main`: a red one means that FLA does not build or a test
 fails on that system. A click on it leads to the logs.
 
-GitHub does not always have a free Mac, so the check for macOS also runs every night. If its badge is red, the reason may only be
-that no Mac was available.
+GitHub does not always have a free Mac, so the check for macOS also runs every night, and `macos-retry.yml` repeats it if it could
+not start.
 
 The checks are defined in `.github/workflows`, one file for each system. Debian, Ubuntu 26.04, Fedora and Arch Linux share the
 steps in `linux.yml`. When a command of this section changes, change it there too.

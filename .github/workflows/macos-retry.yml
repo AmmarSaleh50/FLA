@@ -1,0 +1,22 @@
+# Repeats the check for macOS if GitHub had no free Mac, so that it only fails because of real errors.
+name: macOS retry
+on:
+  workflow_run:
+    workflows: [macOS]
+    types: [completed]
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 20
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+    steps:
+      - run: |
+          started=$(gh api "repos/$GH_REPO/actions/runs/$RUN/jobs" --jq '[.jobs[] | select((.steps | length) > 0)] | length')
+          echo "jobs that got a Mac: $started"
+          if [ "$started" = 0 ]; then gh run rerun "$RUN"; fi
