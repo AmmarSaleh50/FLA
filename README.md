@@ -4,8 +4,13 @@
 [FLACI](https://github.com/gitmh/FLACI), the learning environment by Michael Hielscher. Ported from commit `dd4a8ce`.
 
 The C and I of FLACI, compilers and interpreters, are not part of this program. Their tile on the home page opens
-[Crafting Interpreters](https://craftinginterpreters.com/) by Robert Nystrom in the browser. The complete port with the
-compiler module is on the branch [`cpp`](https://github.com/AmmarSaleh50/FLACI/tree/cpp).
+[Crafting Interpreters](https://craftinginterpreters.com/) by Robert Nystrom in the browser.
+
+| Branch | Content |
+|---|---|
+| `fla` (default) | This program: only the theory, only C++ |
+| [`cpp`](https://github.com/AmmarSaleh50/FLACI/tree/cpp) | The complete port of FLACI with the compiler module, which runs JavaScript |
+| [`main`](https://github.com/AmmarSaleh50/FLACI/tree/main) | The original web application, unchanged |
 
 | Module | What it does |
 |---|---|
@@ -17,7 +22,7 @@ compiler module is on the branch [`cpp`](https://github.com/AmmarSaleh50/FLACI/t
 The user interface is available in English and German.
 
 The [comparison with the Electron version](https://github.com/AmmarSaleh50/FLACI/blob/cpp/benchmark/README.md) was
-measured with the complete port.
+measured with the complete port. FLA takes 40 MB on disk, the complete port 57 MB and the Electron version 286 MB.
 
 ## Build
 
