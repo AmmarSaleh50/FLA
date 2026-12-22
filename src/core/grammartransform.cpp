@@ -332,7 +332,7 @@ QString removeEpsilonGrammar(const QString &text)
             for (qsizetype j = 0; j < parent->evalTo.size(); ++j) { // grows while iterating
                 for (qsizetype index = parent->evalTo[j].seq.indexOf(current); index >= 0;
                      index = parent->evalTo[j].seq.indexOf(current, index + 1)) {
-                    Evaluation shorter{parent->evalTo[j].seq, QString(), {}};
+                    Evaluation shorter{parent->evalTo[j].seq, {}};
                     shorter.seq.removeAt(index);
                     if (!shorter.seq.isEmpty()) {
                         if (!LinkedBnf::containsSequence(parent->evalTo, shorter.seq))
@@ -380,7 +380,7 @@ QString insertEpsilonGrammar(const QString &text)
     if (!withoutEpsilon.contains(QLatin1String("EPSILON"))) {
         const QString name = uniqueName(QStringLiteral("S"), g.start, toSet(g.nonterminals + g.terminals));
         g.nonterminals.prepend(name);
-        g.rules.prepend(Rule{name, {Alternative{{Symbol{g.start, true}}, QString()}, Alternative{}}});
+        g.rules.prepend(Rule{name, {Alternative{{Symbol{g.start, true}}}, Alternative{}}});
         g.start = name;
     }
     return bnfToText(g);
@@ -420,7 +420,7 @@ QString convertGrammarToCNF(const QString &text)
         const QString name = uniqueName(QStringLiteral("S"), linked.start->name, names);
         names.insert(name);
         BnfItem *start = linked.create(name, true);
-        start->evalTo = {Evaluation{{linked.start}, QString(), {}}, Evaluation{}};
+        start->evalTo = {Evaluation{{linked.start}, {}}, Evaluation{}};
         linked.start->usedBy.append(start);
         linked.nonterminals.prepend(start);
         linked.start = start;
@@ -439,7 +439,7 @@ QString convertGrammarToCNF(const QString &text)
                         continue;
                     if (!replacement) {
                         replacement = linked.create(uniqueNumbered(QStringLiteral("T"), counter, names), true);
-                        replacement->evalTo = {Evaluation{{terminal}, QString(), {}}};
+                        replacement->evalTo = {Evaluation{{terminal}, {}}};
                     }
                     item = replacement;
                 }
@@ -458,7 +458,7 @@ QString convertGrammarToCNF(const QString &text)
             Evaluation *evaluation = &original;
             while (evaluation->seq.size() > 2) {
                 BnfItem *rest = linked.create(uniqueNumbered(nt->name + QLatin1Char('.'), number, names), true);
-                rest->evalTo = {Evaluation{evaluation->seq.mid(1), QString(), {}}};
+                rest->evalTo = {Evaluation{evaluation->seq.mid(1), {}}};
                 evaluation->seq = {evaluation->seq[0], rest};
                 linked.nonterminals.append(rest);
                 evaluation = &rest->evalTo[0];
@@ -490,7 +490,7 @@ QString removeLeftRecursionGrammar(const QString &text)
                 for (const Evaluation &evaluation : xj->evalTo) {
                     const QList<BnfItem *> expanded = evaluation.seq + rest;
                     if (!LinkedBnf::containsSequence(xi->evalTo, expanded))
-                        xi->evalTo.append(Evaluation{expanded, QString(), {}});
+                        xi->evalTo.append(Evaluation{expanded, {}});
                 }
                 xi->evalTo.removeAt(k);
             }
@@ -511,7 +511,7 @@ QString removeLeftRecursionGrammar(const QString &text)
             }
             const QList<BnfItem *> sequence = xi->evalTo[k].seq.mid(1) + QList<BnfItem *>{tail};
             if (!LinkedBnf::containsSequence(tail->evalTo, sequence))
-                tail->evalTo.append(Evaluation{sequence, QString(), {}});
+                tail->evalTo.append(Evaluation{sequence, {}});
             xi->evalTo.removeAt(k);
         }
     }
@@ -563,7 +563,7 @@ QString leftFactorGrammar(const QString &text)
                     created = std::make_shared<Rule>(Rule{uniqueNumbered(QStringLiteral("F"), counter, names), {}});
                     if (withEpsilon)
                         created->alternatives.append(Alternative{});
-                    Alternative prefix{rhs[index].symbols.mid(group.start, level - group.start), QString()};
+                    Alternative prefix{rhs[index].symbols.mid(group.start, level - group.start)};
                     prefix.symbols.append(Symbol{created->name, true});
                     group.target->alternatives.append(prefix);
                 };
@@ -592,7 +592,7 @@ QString leftFactorGrammar(const QString &text)
                     } else {
                         if (!created)
                             split(indices[0], false);
-                        created->alternatives.append(Alternative{rhs[indices[0]].symbols.mid(level), QString()});
+                        created->alternatives.append(Alternative{rhs[indices[0]].symbols.mid(level)});
                     }
                 }
                 if (created)

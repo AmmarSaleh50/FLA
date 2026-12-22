@@ -11,7 +11,6 @@ struct BnfItem;
 
 struct Evaluation {
     QList<BnfItem *> seq;
-    QString action;
     QList<BnfItem *> first;
 };
 

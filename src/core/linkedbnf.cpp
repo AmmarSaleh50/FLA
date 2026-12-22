@@ -79,7 +79,7 @@ void LinkedBnf::append(BnfItem *current, const Grammar &grammar)
             continue;
         for (const Alternative &alternative : rule.alternatives) {
             const qsizetype index = current->evalTo.size();
-            current->evalTo.append(Evaluation{{}, alternative.action, {}});
+            current->evalTo.append(Evaluation{});
             for (const Symbol &symbol : alternative.symbols) {
                 QList<BnfItem *> &known = symbol.nonterminal ? nonterminals : terminals;
                 const int position = indexOfName(known, symbol.name);
@@ -102,7 +102,7 @@ Grammar LinkedBnf::unlink() const
     for (const BnfItem *item : nonterminals) {
         Rule rule{item->name, {}};
         for (const Evaluation &evaluation : item->evalTo) {
-            Alternative alternative{{}, evaluation.action};
+            Alternative alternative;
             for (const BnfItem *symbol : evaluation.seq)
                 alternative.symbols.append({symbol->name, symbol->nonterminal});
             rule.alternatives.append(alternative);

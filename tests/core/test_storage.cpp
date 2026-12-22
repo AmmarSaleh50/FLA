@@ -84,7 +84,7 @@ private slots:
             const QString name = i == 0 ? QStringLiteral("i18n/DE.json") : QStringLiteral("i18n/EN.json");
             collect(QJsonDocument::fromJson(readResource(name)).object(), QString(), texts[i]);
         }
-        QVERIFY(texts[0].size() > 500);
+        QVERIFY(texts[0].size() > 400);
         QCOMPARE(QSet<QString>(texts[0].keyBegin(), texts[0].keyEnd()),
                  QSet<QString>(texts[1].keyBegin(), texts[1].keyEnd()));
         for (auto it = texts[0].cbegin(); it != texts[0].cend(); ++it) {

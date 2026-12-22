@@ -1,4 +1,4 @@
-// Compares the port with recorded results of the original JavaScript (see generate_fixtures.js).
+// Compares the port with recorded results of the original JavaScript.
 #include "core/ea.h"
 #include "core/grammar.h"
 #include "core/regexconvert.h"
@@ -15,6 +15,15 @@
 using namespace flaci;
 
 namespace {
+
+/// The port has no semantic actions.
+QJsonObject withoutActions(QJsonObject grammar)
+{
+    Grammar rules;
+    rules.rules = Grammar::rulesFromJson(grammar.value("bnf").toArray());
+    grammar.insert("bnf", rules.rulesToJson());
+    return grammar;
+}
 
 using Operation = std::function<QJsonValue(const QJsonArray &)>;
 
@@ -246,6 +255,8 @@ int main(int argc, char **argv)
         } else {
             if (op == QLatin1String("checkLL1"))
                 expected = reduceLL1(expected.toObject());
+            else if (op == QLatin1String("parseBNF"))
+                expected = withoutActions(expected.toObject());
             ok = normalise(expected) == normalise(actual);
         }
         if (op == QLatin1String("eaToRegex") && error.isEmpty()) {

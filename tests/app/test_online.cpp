@@ -9,7 +9,6 @@
 #include "gui/documentmodule.h"
 #include "gui/sharing.h"
 #include "gui/theme.h"
-#include "modules/compilers/diagrameditor.h"
 
 #include <QApplication>
 #include <QClipboard>
@@ -19,12 +18,12 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QPushButton>
-#include <QRadioButton>
 #include <QTabBar>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
+#include <algorithm>
 
 using namespace flaci;
 using namespace flaci::gui;
@@ -56,7 +55,8 @@ private slots:
     {
         QCOMPARE(parseWeblink("https://flaci.com/Aig95pimz")->guid, "ig95pimz");
         QCOMPARE(parseWeblink("flaci.com/G15")->storageKey, ItemStore::grammars().key());
-        QCOMPARE(parseWeblink(" https://www.flaci.com/Thhep61gr/ ")->storageKey, ItemStore::diagrams().key());
+        QCOMPARE(parseWeblink(" https://www.flaci.com/Ahhep61gr/ ")->storageKey, ItemStore::automata().key());
+        QVERIFY(!parseWeblink("https://flaci.com/Thhep61gr")); // T-diagram
         QVERIFY(!parseWeblink("https://flaci.com/c2749gx.js"));
         QVERIFY(!parseWeblink("https://example.com/A1"));
         QVERIFY(!parseWeblink("file.json"));
@@ -66,8 +66,6 @@ private slots:
     {
         const Item automaton = addAutomaton("first");
         const Item grammar = ItemStore::grammars().add(grammarItem());
-        const Item compiler = ItemStore::compilers().add(compilerItem());
-        const Item diagram = ItemStore::diagrams().add(diagramItem(compiler.id));
         QCOMPARE(m_server->requests.size(), 0); // nothing leaves the computer without an account
         m_window->showModule(ModuleId::Automata)->openItem(automaton.id);
 
@@ -94,13 +92,10 @@ private slots:
         QVERIFY(Account::instance().isLoggedIn());
         QCOMPARE(accountButton()->text(), "Ada");
 
-        for (const char *kind : {"Automaton", "Grammar", "TDiagram", "Compiler"})
+        for (const char *kind : {"Automaton", "Grammar"})
             QCOMPARE(m_server->items[kind].size(), 1);
         QCOMPARE(m_server->items["Grammar"].first()["GrammarText"].toString(), grammar.text("GrammarText"));
         QCOMPARE(m_server->items["Automaton"].first()["Type"].toString(), "DEA");
-        const QString compilerId = m_server->items["Compiler"].firstKey();
-        QCOMPARE(sourceOf(m_server->items["TDiagram"].first()["JSON"].toString()), compilerId);
-        QCOMPARE(sourceOf(ItemStore::diagrams().items().constFirst().json), compilerId);
         // the open tab now belongs to the item at the server
         const QString id = m_server->items["Automaton"].firstKey();
         QCOMPARE(ItemStore::automata().items().size(), 1);
@@ -261,33 +256,23 @@ private slots:
         QCOMPARE(error, T("ERRORS.SERVERERROR"));
     }
 
-    void weblinkWithCompilers()
+    void weblink()
     {
-        const QJsonObject compiler = m_server->insert(
-            "Compiler", {{"Owner", "5"}, {"Name", "C"}, {"Type", "compiler"}, {"InputLanguage", "A"},
-                         {"OutputLanguage", "B"}, {"Generator", ""}, {"JSCode", "var parser;"},
-                         {"JSON", compilerItem().json}});
-        const QString source = compiler["ID"].toString();
-        const QString guid = m_server->insert("TDiagram", {{"Owner", "5"}, {"Name", "D"},
-                                                           {"JSON", diagramItem(source).json}})["GUID"].toString();
-        const QString address = "https://flaci.com/T" + guid;
+        const QString guid = m_server->insert("Grammar", {{"Owner", "5"}, {"Name", "W"}, {"JSON", "{}"},
+                                                          {"GrammarText", "S -> a"}})["GUID"].toString();
+        const QString address = "https://flaci.com/G" + guid;
         m_window->openWeblink(address);
-        QCOMPARE(ItemStore::diagrams().items().size(), 1);
-        const QString copied = sourceOf(ItemStore::diagrams().items().constFirst().json);
-        QVERIFY(copied != source);
-        Item stored;
-        QVERIFY(ItemStore::compilers().find(copied, stored));
-        QCOMPARE(stored.name, "C");
-        QCOMPARE(stored.text("codeParser"), "var parser;");
-        QVERIFY(currentEditor(ModuleId::Compilers));
+        QCOMPARE(ItemStore::grammars().items().size(), 1);
+        QCOMPARE(ItemStore::grammars().items().constFirst().text("GrammarText"), "S -> a");
+        QVERIFY(currentEditor(ModuleId::Grammars));
 
         // the same address again: work continues with the existing copy or with another one
         whenAnyOpen([](QDialog &dialog) { dialog.reject(); });
         m_window->openWeblink(address);
-        QCOMPARE(ItemStore::diagrams().items().size(), 1);
+        QCOMPARE(ItemStore::grammars().items().size(), 1);
         whenAnyOpen([](QDialog &dialog) { dialog.accept(); });
         m_window->openWeblink(address);
-        QCOMPARE(ItemStore::diagrams().items().size(), 2);
+        QCOMPARE(ItemStore::grammars().items().size(), 2);
 
         QString error;
         whenAnyOpen([&](QDialog &dialog) {
@@ -305,65 +290,19 @@ private slots:
             m_server->items["Grammar"][twin]["GUID"] = "twin";
         }
         m_window->openWeblink("https://flaci.com/Gtwin");
-        QCOMPARE(ItemStore::grammars().items().size(), 1);
-        QCOMPARE(ItemStore::grammars().items().constFirst().name, "Published");
+        const QList<Item> grammars = ItemStore::grammars().items();
+        QCOMPARE(grammars.size(), 3);
+        const auto count = [&grammars](const char *name) {
+            return std::ranges::count(grammars, QString(name), &Item::name);
+        };
+        QCOMPARE(count("Published"), 1);
+        QCOMPARE(count("Private"), 0);
 
         // without a connection no incomplete copy is made
         m_server->isDown = true;
         whenAnyOpen([](QDialog &dialog) { dialog.accept(); });
         m_window->openWeblink(address);
-        QCOMPARE(ItemStore::diagrams().items().size(), 2);
-    }
-
-    void compilerAddresses()
-    {
-        login();
-        const QString id = m_server->insert(
-            "Compiler", {{"Owner", "5"}, {"Name", "Imported"}, {"Type", "compiler"}, {"InputLanguage", "A"},
-                         {"OutputLanguage", "B"}, {"Generator", "LL1"}, {"JSON", compilerItem().json}})["ID"].toString();
-        const Item item = ItemStore::diagrams().add(diagramItem(QString()));
-        Module *module = m_window->showModule(ModuleId::Compilers);
-        module->openItem(item.id);
-        auto *editor = qobject_cast<DiagramEditor *>(currentEditor(ModuleId::Compilers));
-        QVERIFY(editor);
-        editor->diagram().select(1);
-        editor->refresh();
-        whenOpen("sourceDialog", [&](QDialog &dialog) {
-            auto *address = dialog.findChild<QLineEdit *>("compilerAddress");
-            address->setFocus();
-            QTest::keyClicks(address, "https://flaci.com/c" + id + "gabc.js");
-            QVERIFY(dialog.findChild<QRadioButton *>("importSource")->isChecked());
-            grab(dialog, "online_import.png");
-            button(dialog, "ok")->click();
-        });
-        QPushButton *select = nullptr;
-        for (QPushButton *candidate : editor->findChildren<QPushButton *>())
-            if (candidate->text().contains(T("TDIAG.SELECTELEMENT")) && candidate->isEnabled())
-                select = candidate;
-        QVERIFY(select);
-        select->click();
-        const tdiag::Element element = *editor->diagram().find(1);
-        QCOMPARE(element.name, "Imported");
-        QCOMPARE(element.input, "A");
-        QCOMPARE(element.generator, "LL1");
-        QVERIFY(!element.source.isEmpty());
-        QVERIFY(element.source != id); // a copy in the own account
-        QCOMPARE(m_server->items["Compiler"][element.source]["Owner"].toString(), Account::instance().user().id);
-
-        // the copy has an address itself
-        auto *url = editor->findChild<QLineEdit *>("compilerUrl");
-        QVERIFY(url->isVisible());
-        QCOMPARE(url->text(), "https://flaci.com/c" + element.source + "g" + item.guid() + ".js");
-        whenAnyOpen([](QDialog &dialog) { dialog.accept(); });
-        editor->findChild<QToolButton *>("copyCompilerUrl")->click();
-        QCOMPARE(QApplication::clipboard()->text(), url->text());
-        grab(*m_window, "online_compiler.png");
-
-        tdiag::SourceChoice wrong{tdiag::SourceChoice::Import, {}, {}, "https://flaci.com/c99999gx.js"};
-        QVERIFY_THROWS_EXCEPTION(Error, editor->diagram().chooseSource(1, wrong));
-        wrong.address = "https://example.com/x.js";
-        QVERIFY_THROWS_EXCEPTION(Error, editor->diagram().chooseSource(1, wrong));
-        QCOMPARE(editor->diagram().find(1)->source, element.source);
+        QCOMPARE(ItemStore::grammars().items().size(), 3);
     }
 
     void publishing()
@@ -456,36 +395,53 @@ private slots:
     void logoutKeepsWhatIsNotUploaded()
     {
         login();
-        const Item compiler = ItemStore::compilers().add(compilerItem());
-        Item diagram = ItemStore::diagrams().add(diagramItem(compiler.id));
+        Item grammar = ItemStore::grammars().add(grammarItem());
         addAutomaton("uploaded");
         m_window->showModule(ModuleId::Automata);
         m_server->isDown = true;
-        diagram.name = "changed";
-        ItemStore::diagrams().update(diagram);
+        grammar.name = "changed";
+        ItemStore::grammars().update(grammar);
         logout();
         QVERIFY(!Account::instance().isLoggedIn());
         QVERIFY(!Account::exists());
         QVERIFY(ItemStore::automata().items().isEmpty()); // still at the server
-        QCOMPARE(ItemStore::diagrams().items().size(), 1);
-        const Item kept = ItemStore::diagrams().items().constFirst();
+        QCOMPARE(ItemStore::grammars().items().size(), 1);
+        const Item kept = ItemStore::grammars().items().constFirst();
         QCOMPARE(kept.name, "changed");
         QVERIFY(isLocalId(kept.id));
-        Item keptCompiler;
-        QVERIFY(ItemStore::compilers().find(sourceOf(kept.json), keptCompiler));
-        QVERIFY(isLocalId(keptCompiler.id));
 
-        // somebody else logs in: only the unsaved diagram is added
+        // somebody else logs in: only the unsaved grammar is added
         m_server->isDown = false;
         Account::instance().registerUser("bob@example.org", "secret", "Bob", "B");
         QVERIFY(ItemStore::automata().items().isEmpty());
-        QCOMPARE(ItemStore::diagrams().items().size(), 1);
-        QVERIFY(!isLocalId(ItemStore::diagrams().items().constFirst().id));
+        QCOMPARE(ItemStore::grammars().items().size(), 1);
+        QVERIFY(!isLocalId(ItemStore::grammars().items().constFirst().id));
         logout();
-        QVERIFY(ItemStore::diagrams().items().isEmpty());
+        QVERIFY(ItemStore::grammars().items().isEmpty());
         Account::instance().login("ada@example.org", "secret");
         QCOMPARE(ItemStore::automata().items().size(), 1);
-        QCOMPARE(ItemStore::diagrams().items().constFirst().name, "D");
+        QCOMPARE(ItemStore::grammars().items().constFirst().name, "G");
+    }
+
+    /// FLACI keeps T-diagrams and compilers in the same storage.
+    void dataOfFlaciIsKept()
+    {
+        Storage &storage = Storage::instance();
+        const QString diagrams = R"([{"ID":"7","Name":"T","JSON":"[]"}])", compilers = R"([{"ID":"local8","Name":"C"}])";
+        storage.setValue("localTDiagrams", diagrams);
+        storage.setValue("localCompilers", compilers);
+        storage.setValue("pendingChanges", R"({"localTDiagrams":{"7":"save"}})");
+        login();
+        const Item automaton = addAutomaton("A");
+        ItemStore::automata().update(automaton);
+        QVERIFY(Sync::instance().flush(5000));
+        logout();
+        QVERIFY(ItemStore::automata().items().isEmpty());
+        QCOMPARE(storage.value("localTDiagrams"), diagrams);
+        QCOMPARE(storage.value("localCompilers"), compilers);
+        QCOMPARE(storage.value("pendingChanges"), R"({"localTDiagrams":{"7":"save"}})");
+        for (const auto &request : m_server->requests)
+            QVERIFY(!request.function.contains("Diagram") && !request.function.contains("Compiler"));
     }
 
 private:
@@ -497,29 +453,6 @@ private:
         item.setText("Language", "L");
         item.setText("GrammarText", "S -> a & b = ä");
         return item;
-    }
-    static Item compilerItem()
-    {
-        Item item;
-        item.name = "C";
-        item.json = R"({"lex":{"rules":[{"name":"a","expression":"a"}]},"bnf":[{"name":"S","rhs":[[[{"name":"a","type":"t"}],"$$ = 1;"]]}]})";
-        item.setText("Type", "compiler");
-        item.setText("InputLanguage", "A");
-        item.setText("OutputLanguage", "B");
-        item.setText("Generator", "LALR");
-        return item;
-    }
-    static Item diagramItem(const QString &source)
-    {
-        Item item;
-        item.name = "D";
-        item.json = QStringLiteral(R"([{"id":1,"type":"compiler","x":100,"y":100,"name":"C","input":"A","output":"B",)"
-                                   R"("written":"TDL","generator":"LALR","source":"%1","code":""}])").arg(source);
-        return item;
-    }
-    static QString sourceOf(const QString &diagram)
-    {
-        return QJsonDocument::fromJson(diagram.toUtf8())[0]["source"].toString();
     }
     static Item addAutomaton(const QString &name)
     {

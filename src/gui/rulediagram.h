@@ -1,4 +1,4 @@
-// Syntax diagram of BNF rules, used by the grammar editor and the compiler editor.
+// Syntax diagram of BNF rules, used by the grammar editor.
 #pragma once
 #include "core/grammar.h"
 
@@ -27,8 +27,8 @@ public:
         /// Terminals are typed directly into the diagram (grammar editor) instead of being fixed tokens.
         bool editableTerminals = false;
         QString rulePrefix = QStringLiteral("rule"); ///< new rules are called rule1, rule2, …
-        QString newTerminalKey = QStringLiteral("TDIAG.ADDTOKEN");
-        QString newRuleKey = QStringLiteral("TDIAG.ADDRULE");
+        QString newTerminalKey = QStringLiteral("KFGEDIT.NEWTERMINAL");
+        QString newRuleKey = QStringLiteral("KFGEDIT.NEWNONTERMINAL");
         /// Creates a terminal and returns its name; an empty name adds nothing.
         std::function<QString()> createTerminal;
     };
@@ -48,15 +48,12 @@ public:
     QString selectedAlternativeText() const;
 
     // Editing. Everything below emits edited() if something changed.
-    void setAction(const RuleSelection &alternative, const QString &action);
     QString addRule(); ///< appends a rule with one empty alternative, selects it and returns its name
     void addAlternative(int rule);
     void addElement(const RuleSelection &alternative, const Symbol &symbol);
     void removeSelected(); ///< the selected element, else the alternative, else the rule
     /// Renames a rule and all references to it.
     void renameRule(int rule, const QString &name);
-    /// Renames or (with a null name) removes all uses of a terminal.
-    void replaceTerminal(const QString &name, const QString &newName);
     /// Moves the item `from` (rule, alternative or element) in front of the position `to` of the same kind.
     void moveItem(const RuleSelection &from, const RuleSelection &to);
 

@@ -10,6 +10,7 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QComboBox>
+#include <QDesktopServices>
 #include <QDialog>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -24,12 +25,15 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QToolButton>
 
 using namespace flaci;
 using namespace flaci::gui;
 
 class TestApp : public QObject {
     Q_OBJECT
+public slots:
+    void opened(const QUrl &address) { m_opened.append(address); }
 private slots:
     void initTestCase()
     {
@@ -47,12 +51,32 @@ private slots:
         for (const QString &language : {QStringLiteral("DE"), QStringLiteral("EN")}) {
             I18n::instance().setLanguage(language);
             for (ModuleId id : {ModuleId::Home, ModuleId::Languages, ModuleId::RegExp, ModuleId::Grammars,
-                                ModuleId::Automata, ModuleId::Compilers}) {
+                                ModuleId::Automata}) {
                 m_window->showModule(id);
                 checkTexts(*m_window);
                 grab(*m_window, QStringLiteral("app_%1_%2.png").arg(language).arg(int(id)));
             }
         }
+    }
+
+    void compilersAreALink()
+    {
+        QDesktopServices::setUrlHandler(QStringLiteral("https"), this, "opened");
+        Module *home = m_window->showModule(ModuleId::Home);
+        for (QToolButton *button : home->findChildren<QToolButton *>())
+            if (button->text().startsWith(T("MODULETDIAG")))
+                button->click();
+        QCOMPARE(m_opened, QList<QUrl>{QUrl(CompilersWebsite)});
+        QCOMPARE(currentModule(), home);
+
+        m_window->showModule(ModuleId::Automata);
+        for (QMenu *menu : m_window->findChildren<QMenu *>())
+            for (QAction *action : menu->actions())
+                if (action->text().startsWith(T("MODULETDIAG")))
+                    action->trigger();
+        QCOMPARE(m_opened.size(), 2);
+        QCOMPARE(currentModule(), m_window->showModule(ModuleId::Automata));
+        QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
     }
 
     void about()
@@ -212,6 +236,7 @@ private:
     }
 
     QTemporaryDir m_directory;
+    QList<QUrl> m_opened;
     std::unique_ptr<MainWindow> m_window;
 };
 

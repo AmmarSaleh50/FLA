@@ -1,10 +1,8 @@
 #include "scanner.h"
 
 #include <algorithm>
-#include <limits>
-#include <ranges>
 #include <utility>
-#include <utility>
+#include <vector>
 
 namespace flaci {
 
@@ -412,63 +410,6 @@ std::expected<qsizetype, ScannerRule::Failure> ScannerRule::match(QStringView te
     } catch (const TooLong &) {
         return std::unexpected(Failure::TooLong);
     }
-}
-
-// --- texts ----------------------------------------------------------------------------------------
-
-std::optional<Scanner> Scanner::create(const QStringList &rules, const QList<int> &symbols)
-{
-    if (rules.isEmpty() || rules.size() != symbols.size() || rules.constLast() != QLatin1String("^($)")
-        || symbols.constLast() == 0)
-        return std::nullopt;
-    Scanner scanner;
-    for (const QString &rule : rules) {
-        const std::optional<ScannerRule> compiled =
-            rule.startsWith(u'^') ? ScannerRule::compile(QStringView(rule).mid(1)) : std::nullopt;
-        if (!compiled)
-            return std::nullopt;
-        scanner.m_rules.push_back(*compiled);
-    }
-    scanner.m_symbols.assign(symbols.cbegin(), symbols.cend());
-    for (const auto [c, candidates] : std::views::enumerate(scanner.m_candidates))
-        for (size_t i = 0; i + 1 < scanner.m_rules.size(); ++i)
-            if (c == 128 || scanner.m_rules[i].first()[size_t(c)])
-                candidates.push_back(int(i));
-    return scanner;
-}
-
-std::optional<std::vector<Token>> Scanner::scan(const QString &text) const
-{
-    if (text.size() > std::numeric_limits<qint32>::max() / 2)
-        return std::nullopt;
-    std::vector<Token> tokens;
-    const qint32 length = qint32(text.size());
-    qint32 line = 0;
-    for (qint32 at = 0; at < length;) {
-        int found = -1;
-        qsizetype end = 0;
-        for (const int i : m_candidates[std::min<size_t>(text[at].unicode(), 128)]) {
-            const auto match = m_rules[size_t(i)].match(text, at);
-            if (!match && match.error() == ScannerRule::Failure::TooLong)
-                return std::nullopt;
-            if (match && *match > at) {
-                found = i;
-                end = *match;
-                break;
-            }
-        }
-        if (found < 0) {
-            tokens.push_back({-1, at, at, line});
-            return tokens;
-        }
-        line += qint32(QStringView(text).mid(at, end - at).count(u'\n'));
-        if (m_symbols[size_t(found)] != 0)
-            tokens.push_back({m_symbols[size_t(found)], at, qint32(end), line});
-        at = qint32(end);
-    }
-    tokens.push_back({m_symbols.back(), length, length, line});
-    tokens.push_back({1, length, length, line});
-    return tokens;
 }
 
 } // namespace flaci

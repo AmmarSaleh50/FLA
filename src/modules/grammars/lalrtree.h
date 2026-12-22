@@ -4,7 +4,7 @@
 
 namespace flaci::grammars {
 
-/// Parses the word with a generated LALR(1) parser, which resolves ambiguities. Throws Error.
+/// Parses the word with an LALR(1) table, which decides for one tree. Throws Error if that way leads nowhere.
 TreeNode lalrTree(const Grammar &grammar, const QString &word);
 
 } // namespace flaci::grammars

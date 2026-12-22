@@ -23,6 +23,7 @@ protected:
     void closeEvent(QCloseEvent *event) override;
 
 private:
+    void openModule(ModuleId id); ///< also those that are only a link
     QWidget *createHeader();
     void retranslate();
     void showAbout();

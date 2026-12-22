@@ -311,7 +311,7 @@ public:
         const int available = std::max(200, std::min(500, m_diagram->viewport()->width() - 16));
         constexpr int margin = 10;
 
-        auto *title = new QLabel(T("TDIAG.ADDELEMENTRHS").toUpper(), this);
+        auto *title = new QLabel(T("KFGEDIT.ADDELEMENT").toUpper(), this);
         title->setStyleSheet(QStringLiteral("font-size: 11px; color: rgba(0,0,0,0.54);"));
         title->move(margin, 8);
         title->show();
@@ -597,7 +597,7 @@ private:
         return {};
     }
 
-    static QString addAlternativeText() { return QStringLiteral("+ ") + T("TDIAG.ADDRHS").toUpper(); }
+    static QString addAlternativeText() { return QStringLiteral("+ ") + T("KFGEDIT.ADDALTERNATIVE").toUpper(); }
 
     Control controlAt(const QPointF &position) const
     {
@@ -899,14 +899,6 @@ void RuleDiagram::changed()
     emit edited();
 }
 
-void RuleDiagram::setAction(const RuleSelection &alternative, const QString &action)
-{
-    if (alternative.alternative < 0 || !d->exists(alternative) || d->alternative(alternative).action == action)
-        return;
-    d->alternative(alternative).action = action;
-    emit edited();
-}
-
 QString RuleDiagram::nextRuleName() const
 {
     int number = 1;
@@ -982,15 +974,6 @@ void RuleDiagram::renameRule(int rule, const QString &name)
         return;
     const QString oldName = std::exchange(d->rules[rule].name, name);
     d->replaceSymbol({oldName, true}, name);
-    changed();
-}
-
-void RuleDiagram::replaceTerminal(const QString &name, const QString &newName)
-{
-    const RuleSelection before = d->selection;
-    d->replaceSymbol({name, false}, newName);
-    if (!d->exists(before))
-        setSelection({before.rule, before.alternative});
     changed();
 }
 

@@ -104,7 +104,7 @@ QString moduleTitle(ModuleId module)
     case ModuleId::RegExp: return T("MODULEREGEXPEDIT");
     case ModuleId::Grammars: return T("MODULEKFGEDIT");
     case ModuleId::Automata: return T("MODULEAUTOEDIT");
-    case ModuleId::Compilers: return T("MODULETDIAG");
+    case ModuleId::Compilers: return T("MODULETDIAG") + QStringLiteral(" ↗"); // leaves the program
     }
     return {};
 }

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(flaci VERSION 1.0 LANGUAGES CXX)
+project(fla VERSION 1.0 LANGUAGES CXX)
 if(WIN32)
     enable_language(RC)
 endif()
@@ -11,9 +11,9 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
 # A subset can be chosen while working on a single module.
-set(FLACI_MODULES "automata;grammars;compilers;regexp;languages" CACHE STRING "Modules to build")
+set(FLACI_MODULES "automata;grammars;regexp;languages" CACHE STRING "Modules to build")
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Network Qml Gui Widgets Svg Test)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Network Gui Widgets Svg Test)
 
 function(flaci_library name directory)
     file(GLOB sources CONFIGURE_DEPENDS ${directory}/*.cpp ${directory}/*.h)
@@ -26,39 +26,20 @@ endfunction()
 flaci_library(flaci_core src/core Qt6::Core Qt6::Network)
 target_sources(flaci_core PRIVATE resources/flaci.qrc)
 flaci_library(flaci_gui src/gui flaci_core Qt6::Widgets Qt6::Svg)
-if(WIN32)
-    target_link_libraries(flaci_gui PUBLIC winmm)
-endif()
-
-# compiler generator (needs a JavaScript engine for semantic actions) and compiler editor
-file(GLOB generator_sources CONFIGURE_DEPENDS src/generator/*.cpp)
-if(generator_sources)
-    flaci_library(flaci_generator src/generator flaci_core Qt6::Qml Qt6::Gui)
-endif()
-file(GLOB vcc_sources CONFIGURE_DEPENDS src/modules/vcc/*.cpp)
-if(vcc_sources)
-    flaci_library(flaci_vcc src/modules/vcc flaci_gui flaci_generator)
-endif()
 
 flaci_library(flaci_app src/app flaci_gui)
 get_target_property(app_sources flaci_app SOURCES)
 list(FILTER app_sources EXCLUDE REGEX "/main\\.cpp$")
 set_property(TARGET flaci_app PROPERTY SOURCES ${app_sources})
-qt_add_executable(flaci WIN32 MANUAL_FINALIZATION src/app/main.cpp $<$<BOOL:${WIN32}>:resources/flaci.rc>)
-target_link_libraries(flaci PRIVATE flaci_app)
+qt_add_executable(fla WIN32 MANUAL_FINALIZATION src/app/main.cpp $<$<BOOL:${WIN32}>:resources/flaci.rc>)
+target_link_libraries(fla PRIVATE flaci_app)
 if(UNIX AND NOT APPLE)
-    set_target_properties(flaci PROPERTIES INSTALL_RPATH "$ORIGIN/../lib") # the installed Qt libraries
+    set_target_properties(fla PROPERTIES INSTALL_RPATH "$ORIGIN/../lib") # the installed Qt libraries
 endif()
 foreach(module IN LISTS FLACI_MODULES)
     file(GLOB module_sources CONFIGURE_DEPENDS src/modules/${module}/*.cpp)
     if(module_sources)
         flaci_library(flaci_${module} src/modules/${module} flaci_gui)
-        if(module MATCHES "grammars|compilers" AND TARGET flaci_generator)
-            target_link_libraries(flaci_${module} PUBLIC flaci_generator)
-        endif()
-        if(module STREQUAL "compilers" AND TARGET flaci_vcc)
-            target_link_libraries(flaci_${module} PUBLIC flaci_vcc)
-        endif()
         target_link_libraries(flaci_app PUBLIC flaci_${module})
         string(TOUPPER ${module} upper)
         target_compile_definitions(flaci_app PRIVATE FLACI_HAS_${upper})
@@ -67,25 +48,19 @@ endforeach()
 
 enable_testing()
 add_subdirectory(tests/core)
-foreach(part generator vcc automata grammars compilers regexp languages app)
+foreach(part automata grammars regexp languages app)
     if(TARGET flaci_${part} AND EXISTS ${CMAKE_SOURCE_DIR}/tests/${part}/CMakeLists.txt)
         add_subdirectory(tests/${part})
     endif()
 endforeach()
 
-# Only built on request, see benchmark/README.md.
-if(TARGET flaci_grammars AND TARGET flaci_compilers)
-    add_executable(flaci_benchmark EXCLUDE_FROM_ALL benchmark/bench.cpp)
-    target_link_libraries(flaci_benchmark PRIVATE flaci_app)
-endif()
-
 # cmake --install build --prefix dist   copies the program with the Qt libraries it needs
 include(GNUInstallDirs)
 # the deployment script of Qt needs an absolute path
 install(CODE [[get_filename_component(CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}" ABSOLUTE)]])
-install(TARGETS flaci BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-qt_finalize_target(flaci) # collects the plugins to install
-qt_generate_deploy_app_script(TARGET flaci OUTPUT_SCRIPT deploy_script NO_UNSUPPORTED_PLATFORM_ERROR)
+install(TARGETS fla BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+qt_finalize_target(fla) # collects the plugins to install
+qt_generate_deploy_app_script(TARGET fla OUTPUT_SCRIPT deploy_script NO_UNSUPPORTED_PLATFORM_ERROR)
 install(SCRIPT ${deploy_script})
 install(FILES LICENSE THIRD_PARTY.md README.md DESTINATION .)
 install(DIRECTORY licenses DESTINATION .)

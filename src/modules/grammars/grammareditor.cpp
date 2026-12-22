@@ -135,8 +135,6 @@ GrammarEditor::GrammarEditor(const Item &item, const ItemStore &store, QWidget *
     RuleDiagram::Options options;
     options.editableTerminals = true;
     options.rulePrefix = QStringLiteral("N");
-    options.newTerminalKey = QStringLiteral("KFGEDIT.NEWTERMINAL");
-    options.newRuleKey = QStringLiteral("KFGEDIT.NEWNONTERMINAL");
     options.createTerminal = [this] {
         int number = 1;
         while (m_document.grammar().terminals.contains(QLatin1Char('T') + QString::number(number)))

@@ -24,8 +24,6 @@ const ServerNames &serverNames(const QString &storageKey);
 
 /// Items created without a connection.
 bool isLocalId(const QString &id);
-/// Field of an answer as stored by ItemStore.
-Item itemFromServer(const QJsonObject &object);
 
 class Sync : public QObject {
     Q_OBJECT

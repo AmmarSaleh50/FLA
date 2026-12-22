@@ -54,7 +54,7 @@ Alternatives expandRange(const QString &from, const QString &to)
     const QString first = unquote(from).value_or(from);
     const QString last = unquote(to).value_or(to);
     Alternatives result;
-    const auto add = [&result](const QString &name) { result.append({{Symbol{name, false}}, QString()}); };
+    const auto add = [&result](const QString &name) { result.append({{Symbol{name, false}}}); };
     if (isNumeric(first) && isNumeric(last)) {
         for (int i = leadingInt(first); i <= leadingInt(last); ++i)
             add(QString::number(i));
@@ -107,9 +107,9 @@ Rules parseRules(const QString &text)
         case 3: return Rules{v.get<Rule>(1)};
         case 4: return prepended(Rules{v.take<Rule>(1)}, v.take<Rules>(2));
         case 5: return Rule{v.text(1).trimmed(), v.take<Alternatives>(3)};
-        case 6: return Alternatives{{v.take<Symbols>(1), QString()}};
+        case 6: return Alternatives{{v.take<Symbols>(1)}};
         case 7: return expandRange(v.text(1), v.text(3));
-        case 8: return prepended(Alternatives{{v.take<Symbols>(1), QString()}}, v.take<Alternatives>(5));
+        case 8: return prepended(Alternatives{{v.take<Symbols>(1)}}, v.take<Alternatives>(5));
         case 9: return prepended(expandRange(v.text(1), v.text(3)), v.take<Alternatives>(7));
         case 10: return v.take<Symbols>(1);
         case 11: return prepended(v.take<Symbols>(1), v.take<Symbols>(2));
@@ -145,8 +145,6 @@ Rules parseRules(const QString &text)
     return rules;
 }
 
-QString escapeQuotes(QString text) { return text.replace(QLatin1Char('"'), QStringLiteral("\\\"")); }
-
 } // namespace
 
 QJsonArray Grammar::rulesToJson() const
@@ -160,7 +158,7 @@ QJsonArray Grammar::rulesToJson() const
                 symbols.append(QJsonObject{{QStringLiteral("name"), symbol.name},
                                            {QStringLiteral("type"), symbol.nonterminal ? QStringLiteral("nt")
                                                                                        : QStringLiteral("t")}});
-            rhs.append(QJsonArray{symbols, alternative.action});
+            rhs.append(QJsonArray{symbols, QString()}); // FLACI stores a semantic action here
         }
         result.append(QJsonObject{{QStringLiteral("name"), rule.name}, {QStringLiteral("rhs"), rhs}});
     }
@@ -187,7 +185,6 @@ QList<Rule> Grammar::rulesFromJson(const QJsonArray &array)
         for (const QJsonValue &alternativeValue : rhs) {
             const QJsonArray pair = alternativeValue.toArray();
             Alternative alternative;
-            alternative.action = pair.at(1).toString();
             const QJsonArray symbols = pair.at(0).toArray();
             for (const QJsonValue &symbolValue : symbols) {
                 const QJsonObject symbol = symbolValue.toObject();
@@ -236,27 +233,15 @@ Grammar parseBNF(const QString &text)
         if (known.size() != before)
             list.append(name);
     };
-    for (Rule &rule : grammar.rules) {
+    for (const Rule &rule : std::as_const(grammar.rules)) {
         appendUnique(grammar.nonterminals, nonterminals, rule.name);
-        // the generated parser builds the derivation tree
-        const QString start = QLatin1String("$$ = {Content:\"") + escapeQuotes(rule.name) + QLatin1String("\", Nodes:[ ");
-        for (Alternative &alternative : rule.alternatives) {
-            QString &action = alternative.action;
-            action = start;
-            if (alternative.symbols.isEmpty())
-                action += QLatin1String("{Content:\"EPSILON\", Nodes:[]}");
-            for (const auto [t, symbol] : std::views::enumerate(std::as_const(alternative.symbols))) {
-                if (t > 0)
-                    action += QLatin1Char(',');
-                if (symbol.nonterminal) {
-                    action += QLatin1Char('$') + QString::number(t + 1);
+        for (const Alternative &alternative : rule.alternatives) {
+            for (const Symbol &symbol : alternative.symbols) {
+                if (symbol.nonterminal)
                     appendUnique(grammar.nonterminals, nonterminals, symbol.name);
-                } else {
-                    action += QLatin1String("{Content:\"") + escapeQuotes(symbol.name) + QLatin1String("\", Nodes:[]}");
+                else
                     appendUnique(grammar.terminals, terminals, symbol.name);
-                }
             }
-            action += QLatin1String(" ] };");
         }
     }
 

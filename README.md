@@ -1,7 +1,11 @@
-# FLACI in C++
+# FLA in C++
 
-A native C++23/Qt 6 port of [FLACI](https://github.com/gitmh/FLACI) (**F**ormal **L**anguages, **A**utomata,
-**C**ompilers and **I**nterpreters), the learning environment by Michael Hielscher. Ported from commit `dd4a8ce`.
+**F**ormal **L**anguages and **A**utomata: a native C++23/Qt 6 port of the theory part of
+[FLACI](https://github.com/gitmh/FLACI), the learning environment by Michael Hielscher. Ported from commit `dd4a8ce`.
+
+The C and I of FLACI, compilers and interpreters, are not part of this program. Their tile on the home page opens
+[Crafting Interpreters](https://craftinginterpreters.com/) by Robert Nystrom in the browser. The complete port with the
+compiler module is on the branch [`cpp`](https://github.com/AmmarSaleh50/FLACI/tree/cpp).
 
 | Module | What it does |
 |---|---|
@@ -9,26 +13,16 @@ A native C++23/Qt 6 port of [FLACI](https://github.com/gitmh/FLACI) (**F**ormal 
 | Regular expressions | Explanations and tasks, syntax diagrams, comparison, random words, conversion to automata and grammars |
 | Context-free grammars | Text and syntax diagram editor, parse trees, derivations, LL(1) check, normal forms, conversions |
 | Abstract automata | DFA, NFA, Mealy, Moore, pushdown automata and Turing machines: editing, simulation, transformations, export |
-| Compilers and interpreters | T-diagrams with a generator for LALR(1) and LL(1) compilers |
 
 The user interface is available in English and German.
 
-## Compared with the Electron version
-
-| Measured on one Windows 11 notebook | C++ | Electron |
-|---|---|---|
-| Start until the first page is visible | 612 ms | 892 ms |
-| Open a module for the first time | 11–35 ms | 37–89 ms |
-| Memory on the first page (private working set) | 39 MB | 101 MB |
-| Size on disk | 57 MB | 286 MB |
-
-Running generated compilers is still faster in Electron (5000 terms: 9 ms, C++ 19 ms). [All results](benchmark/README.md) and
-[how the slowest parts became 10 times faster](benchmark/SPEED.md).
+The [comparison with the Electron version](https://github.com/AmmarSaleh50/FLACI/blob/cpp/benchmark/README.md) was
+measured with the complete port.
 
 ## Build
 
 Needs CMake 3.21, a compiler and standard library with C++23 (tried: GCC 13), and Qt 6.5 or later with the modules Core, Gui,
-Widgets, Svg, Qml, Network and Test.
+Widgets, Svg, Network and Test. There is no JavaScript in this branch and no JavaScript engine in the program.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=<path to Qt>
@@ -51,8 +45,8 @@ On Linux the installed program needs the usual packages for Qt programs, e.g. `l
 ## Command line
 
 ```
-flaci [--module languages|regexp|grammars|automata|compilers] [--lang en|de]
-      [--storage file.json] [--server address] [--screenshot picture.png] [file.json | web link | password reset link]
+fla [--module languages|regexp|grammars|automata] [--lang en|de]
+    [--storage file.json] [--server address] [--screenshot picture.png] [file.json | web link | password reset link]
 ```
 
 `file.json` is an exported item that is opened in the module given with `--module`. A web link such as
@@ -70,22 +64,20 @@ storage file. The server itself is not part of the published source code of FLAC
 | Directory | Content |
 |---|---|
 | `src/core` | Algorithms without user interface: automata, grammars, LR tables, regular expressions, storage, translations |
-| `src/generator` | Compiler generator (port of the Jison based one) and execution of JavaScript |
 | `src/gui` | Theme, dialogs, document lists and syntax diagrams shared by the modules |
-| `src/modules/*` | One directory per module; `vcc` is the compiler editor used by `compilers` |
+| `src/modules/*` | One directory per module |
 | `src/app` | Main window |
 | `tests` | See below |
-| `benchmark` | Comparison of speed and memory with the Electron version, and [report about the optimisations](benchmark/SPEED.md) |
 
 ## Tests
 
 `tests/app/test_online.cpp` tests accounts, synchronisation and publishing against a stand-in for the server
 (`fakeserver.h`). These functions have not been tested with a real account.
 
-The algorithms are compared with the original: `generate_fixtures.js` in the test directories runs the original
-JavaScript under Node.js and records the results, which the C++ tests have to reproduce. The recorded results are part of the
-source code, so Node.js is only needed to record them again. The user interface has Qt tests, and `tests/app` runs
-the whole program. With `FLACI_SCREENSHOTS=<directory>` most of them save pictures of the user interface.
+The algorithms are compared with the original: the `.json` files in the test directories contain results of the original
+JavaScript, which the C++ tests have to reproduce. The scripts that recorded them are on the branch `cpp`. The user
+interface has Qt tests, and `tests/app` runs the whole program. With `FLACI_SCREENSHOTS=<directory>` most of them save
+pictures of the user interface.
 
 ## Pages whose templates are missing in the original repository
 
@@ -98,15 +90,11 @@ the whole program. With `FLACI_SCREENSHOTS=<directory>` most of them save pictur
 
 ## Differences from the original
 
-Semantic actions and generated compilers are still JavaScript, because they are written by the user. They run in Qt's
-JavaScript engine, which supports roughly ES2016, and are stopped after 10 seconds. HTML output is shown without
-running scripts in it.
+Words with too many parse trees get a single one from an LALR(1) parser, as in the original. The original generates JavaScript
+for it, here the table is used directly. This also works for terminals containing `\`.
 
-They have no web page around them. Instead there is a small document (`resources/js/dom.js`) without layout, the canvas,
-the usual functions of jQuery, and d3, jsPDF, musical.js, audiosynth, Pablo and Moment.js. `saveAs`,
-download links, `Clipboard` and `html2canvas` work; the latter uses the layout of Qt. Widgets of jQuery UI keep their
-options and values, but are not displayed. `$.ajax`, `XMLHttpRequest` and `fetch` can read
-answers of servers which permit it (CORS), as on the website, with GET, HEAD and POST. Timers run in virtual time, and sound is played when the script has finished.
+The program uses the same storage file as the complete port. T-diagrams and compilers in it are kept, but not shown and
+not synchronised.
 
 ### Texts
 
@@ -124,10 +112,6 @@ The "About" page has been restored from its texts.
   subwords over large alphabets are found quickly.
 - **Endless loops:** calculations on FIRST/FOLLOW sets, random words and derivations are limited.
 - **Grammars:** opening the diagram of a faulty grammar no longer erases its text. Terminals containing `'` work.
-- **Compilers:** the predefined TDL compiler produces working compilers instead of ones that always return `true`. LL(1)
-  parsers escape special characters and do not hang on expressions matching the empty word.
-- **T-diagrams:** elements without content are skipped instead of stopping the run silently. Exports contain no
-  duplicate compilers. The generator chosen in the compiler editor is kept.
 
 ### Operation
 

@@ -45,7 +45,7 @@ public:
                                  [&](const Request &request) { return request.function == function; }));
     }
 
-    QHash<QString, QMap<QString, QJsonObject>> items; ///< by kind: Automaton, Grammar, TDiagram, Compiler
+    QHash<QString, QMap<QString, QJsonObject>> items; ///< by kind: Automaton or Grammar
     QList<QJsonObject> users;
     QHash<QString, QString> passwords;
     QJsonArray folders;
@@ -166,8 +166,7 @@ private:
             return {{"result", "OK"}, {"folders", folders}};
 
         struct Kind { const char *name; const char *item; const char *list; };
-        static const Kind kinds[] = {{"Automaton", "automaton", "automatons"}, {"Grammar", "grammar", "grammars"},
-                                     {"TDiagram", "diagram", "diagrams"}, {"Compiler", "compiler", "compilers"}};
+        static const Kind kinds[] = {{"Automaton", "automaton", "automatons"}, {"Grammar", "grammar", "grammars"}};
         for (const Kind &kind : kinds) {
             QMap<QString, QJsonObject> &all = items[kind.name];
             if (f == QString("get%1s").arg(kind.name)) {
@@ -183,7 +182,7 @@ private:
             }
             if (f == QString("get%1").arg(kind.name))
                 return all.contains(p["id"]) ? QJsonObject{{"result", "OK"}, {kind.item, all[p["id"]]}}
-                                             : failed("compiler not found");
+                                             : failed("not found");
             if (!f.endsWith(kind.name) || m_session.isEmpty())
                 continue;
             if (f.startsWith("create")) {
@@ -210,9 +209,7 @@ private:
     {
         static const QHash<QString, QString> names{
             {"name", "Name"}, {"description", "Description"}, {"JSON", "JSON"}, {"type", "Type"},
-            {"language", "Language"}, {"GrammarText", "GrammarText"}, {"CreatedFrom", "CreatedFrom"},
-            {"input", "InputLanguage"}, {"output", "OutputLanguage"}, {"generator", "Generator"},
-            {"jscode", "JSCode"}, {"lastinput", "LastInput"}, {"LastInput", "LastInput"}};
+            {"language", "Language"}, {"GrammarText", "GrammarText"}, {"CreatedFrom", "CreatedFrom"}};
         for (auto it = p.cbegin(); it != p.cend(); ++it)
             if (names.contains(it.key()))
                 item[names[it.key()]] = it.value();

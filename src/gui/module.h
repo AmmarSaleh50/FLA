@@ -8,7 +8,16 @@
 
 namespace flaci::gui {
 
-enum class ModuleId { Home, Languages, RegExp, Grammars, Automata, Compilers };
+enum class ModuleId {
+    Home,
+    Languages,
+    RegExp,
+    Grammars,
+    Automata,
+    Compilers, ///< no part of this program, opens CompilersWebsite
+};
+
+inline const QString CompilersWebsite = QStringLiteral("https://craftinginterpreters.com/");
 
 /// Lets a module open another one, e.g. to show a grammar created from an automaton.
 class Navigator : public QObject {
@@ -42,6 +51,5 @@ Module *createLanguagesModule(QWidget *parent);
 Module *createRegExpModule(QWidget *parent);
 Module *createGrammarsModule(QWidget *parent);
 Module *createAutomataModule(QWidget *parent);
-Module *createCompilersModule(QWidget *parent);
 
 } // namespace flaci::gui

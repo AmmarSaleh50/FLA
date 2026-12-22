@@ -23,13 +23,13 @@ QString eaToGrammar(const Automaton &a)
             const Symbol next{target->name, true};
             for (const Label &label : transition.labels) {
                 if (label.read.isEmpty()) {
-                    rule.alternatives.append(Alternative{{next}, {}});
+                    rule.alternatives.append(Alternative{{next}});
                     if (target->final)
                         rule.alternatives.append(Alternative{});
                 } else {
-                    rule.alternatives.append(Alternative{{Symbol{label.read, false}, next}, {}});
+                    rule.alternatives.append(Alternative{{Symbol{label.read, false}, next}});
                     if (target->final)
-                        rule.alternatives.append(Alternative{{Symbol{label.read, false}}, {}});
+                        rule.alternatives.append(Alternative{{Symbol{label.read, false}}});
                 }
             }
         }

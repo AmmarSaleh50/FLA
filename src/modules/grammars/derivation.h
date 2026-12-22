@@ -3,7 +3,6 @@
 #include "core/grammar.h"
 #include "earley.h"
 
-#include <QJsonObject>
 #include <QPointF>
 #include <QRectF>
 #include <vector>
@@ -31,9 +30,8 @@ struct TreeNode {
     QPointF childrenConnector() const { return {left + Width / 2, top + Height}; }
 };
 
+TreeNode makeNode(const QString &symbol, const Grammar &grammar); ///< without children; no name means epsilon
 TreeNode displayTree(const ParseTree &tree, const Grammar &grammar);
-/// Tree built by the semantic actions of parseBNF(): {"Content": "S", "Nodes": […]}
-TreeNode displayTree(const QJsonObject &tree, const Grammar &grammar);
 void layoutTree(TreeNode &root);
 QRectF treeBounds(const TreeNode &root);
 

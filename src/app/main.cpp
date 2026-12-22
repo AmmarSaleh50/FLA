@@ -17,14 +17,14 @@ using namespace flaci::gui;
 int main(int argc, char **argv)
 {
     QApplication application(argc, argv);
-    QApplication::setApplicationName(QStringLiteral("FLACI"));
+    QApplication::setApplicationName(QStringLiteral("FLACI")); // same storage as the full program
     QApplication::setApplicationVersion(QStringLiteral("1.0"));
 
     QCommandLineParser parser;
     parser.addHelpOption();
     parser.addVersionOption();
     const QCommandLineOption moduleOption(QStringLiteral("module"),
-                                          QStringLiteral("languages, regexp, grammars, automata or compilers"),
+                                          QStringLiteral("languages, regexp, grammars or automata"),
                                           QStringLiteral("name"));
     const QCommandLineOption storageOption(QStringLiteral("storage"),
                                            QStringLiteral("Use another storage file."), QStringLiteral("file"));
@@ -50,13 +50,12 @@ int main(int argc, char **argv)
         I18n::instance().setLanguage(parser.value(languageOption).toUpper());
 
     MainWindow window;
-    window.setWindowIcon(QIcon(QStringLiteral(":/flaci/images/flaciLogo.png")));
+    window.setWindowIcon(QIcon(QStringLiteral(":/flaci/images/flaLogo.png")));
     window.show();
     static const QMap<QString, ModuleId> modules{{QStringLiteral("languages"), ModuleId::Languages},
                                                  {QStringLiteral("regexp"), ModuleId::RegExp},
                                                  {QStringLiteral("grammars"), ModuleId::Grammars},
-                                                 {QStringLiteral("automata"), ModuleId::Automata},
-                                                 {QStringLiteral("compilers"), ModuleId::Compilers}};
+                                                 {QStringLiteral("automata"), ModuleId::Automata}};
     Account::instance().resume();
     const QString argument = parser.positionalArguments().value(0);
     if (parseWeblink(argument))

@@ -50,7 +50,7 @@ QList<Item> loadItems(const QString &storageKey, const Api::Parameters &paramete
     const QJsonObject answer = Api::instance().call(QStringLiteral("get%1s").arg(names.kind), parameters);
     QList<Item> result;
     for (const QJsonValue &item : answer.value(names.list).toArray())
-        result.append(itemFromServer(item.toObject()));
+        result.append(Item::fromJson(item.toObject()));
     std::stable_sort(result.begin(), result.end(), [](const Item &a, const Item &b) {
         return QString::localeAwareCompare(a.name, b.name) < 0;
     });
@@ -75,14 +75,11 @@ QString weblink(const QString &storageKey, const Item &item)
 std::optional<Weblink> parseWeblink(const QString &address)
 {
     static const QRegularExpression pattern(
-        QStringLiteral(R"(^(?:https?://)?(?:www\.)?flaci\.com/([AGT])([A-Za-z0-9]+)/?$)"));
+        QStringLiteral(R"(^(?:https?://)?(?:www\.)?flaci\.com/([AG])([A-Za-z0-9]+)/?$)"));
     const QRegularExpressionMatch match = pattern.match(address.trimmed());
     if (!match.hasMatch())
         return {};
-    const QChar letter = match.capturedView(1).front();
-    const ItemStore store = letter == u'A' ? ItemStore::automata()
-        : letter == u'G'                   ? ItemStore::grammars()
-                                           : ItemStore::diagrams();
+    const ItemStore store = match.capturedView(1) == u'A' ? ItemStore::automata() : ItemStore::grammars();
     return Weblink{store.key(), match.captured(2)};
 }
 

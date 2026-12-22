@@ -24,7 +24,7 @@ private:
     mutable QHash<QString, QString> m_values;
 };
 
-/// A saved automaton, grammar, diagram or compiler.
+/// A saved automaton or grammar.
 struct Item {
     QString id;
     QString name;
@@ -46,8 +46,6 @@ public:
     explicit ItemStore(const QString &key) : m_key(key) {}
     static ItemStore automata() { return ItemStore(QStringLiteral("localAutomatons")); }
     static ItemStore grammars() { return ItemStore(QStringLiteral("localGrammars")); }
-    static ItemStore diagrams() { return ItemStore(QStringLiteral("localTDiagrams")); }
-    static ItemStore compilers() { return ItemStore(QStringLiteral("localCompilers")); }
 
     QList<Item> items() const; ///< most recently changed first
     bool find(const QString &id, Item &item) const;

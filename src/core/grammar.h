@@ -18,7 +18,6 @@ struct Symbol {
 
 struct Alternative {
     QList<Symbol> symbols;
-    QString action; ///< semantic action (JavaScript)
 };
 
 struct Rule {

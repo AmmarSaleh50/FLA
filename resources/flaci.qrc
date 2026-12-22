@@ -5,15 +5,6 @@
     <file>i18n/DE.json</file>
     <file>i18n/EN.json</file>
     <file>fonts/fontawesome-webfont.ttf</file>
-    <file>images/flaciLogo.png</file>
-    <file>js/dom.js</file>
-    <file>js/webaudio.js</file>
-    <file>js/network.js</file>
-    <file>js/d3.v6.min.js</file>
-    <file>js/jspdf.min.js</file>
-    <file>js/musical.min.js</file>
-    <file>js/audiosynth.js</file>
-    <file>js/pablo.min.js</file>
-    <file>js/moment.min.js</file>
+    <file>images/flaLogo.png</file>
   </qresource>
 </RCC>

@@ -1,4 +1,4 @@
-// Compares parser, tree layout and derivation steps with the original (see generate_fixtures.js).
+// Compares parser, tree layout and derivation steps with the original.
 #include "modules/grammars/derivation.h"
 #include "modules/grammars/grammardocument.h"
 #include "modules/grammars/grammartext.h"

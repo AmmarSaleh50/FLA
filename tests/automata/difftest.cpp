@@ -1,4 +1,4 @@
-// Replays the results recorded from the original JavaScript (generate_fixtures.js) with the C++ code.
+// Replays the results recorded from the original JavaScript with the C++ code.
 #include "core/i18n.h"
 #include "modules/automata/atocc.h"
 #include "modules/automata/automatondocument.h"

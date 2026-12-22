@@ -1,7 +1,6 @@
 #include "derivation.h"
 
 #include <QHash>
-#include <QJsonArray>
 #include <functional>
 
 namespace flaci::grammars {
@@ -24,6 +23,8 @@ TreeNode::Kind kindOf(const QString &symbol, const Grammar &grammar)
     return grammar.nonterminals.contains(symbol) ? TreeNode::Nonterminal : TreeNode::Terminal;
 }
 
+} // namespace
+
 TreeNode makeNode(const QString &symbol, const Grammar &grammar)
 {
     TreeNode node;
@@ -31,8 +32,6 @@ TreeNode makeNode(const QString &symbol, const Grammar &grammar)
     node.symbol = node.kind == TreeNode::Epsilon ? QString() : symbol;
     return node;
 }
-
-} // namespace
 
 QStringList tokenize(const Grammar &grammar, const QString &word)
 {
@@ -77,15 +76,6 @@ TreeNode displayTree(const ParseTree &tree, const Grammar &grammar)
     TreeNode node = makeNode(tree->symbol, grammar);
     for (const ParseTree &child : tree->children)
         node.children.push_back(displayTree(child, grammar));
-    return node;
-}
-
-TreeNode displayTree(const QJsonObject &tree, const Grammar &grammar)
-{
-    TreeNode node = makeNode(tree.value(QStringLiteral("Content")).toString(), grammar);
-    const QJsonArray children = tree.value(QStringLiteral("Nodes")).toArray();
-    for (const QJsonValue &child : children)
-        node.children.push_back(displayTree(child.toObject(), grammar));
     return node;
 }
 

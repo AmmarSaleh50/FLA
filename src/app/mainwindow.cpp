@@ -12,6 +12,7 @@
 
 #include <QApplication>
 #include <QCloseEvent>
+#include <QDesktopServices>
 #include <QGraphicsDropShadowEffect>
 #include <QGridLayout>
 #include <QLabel>
@@ -20,6 +21,7 @@
 #include <QStackedWidget>
 #include <QTimer>
 #include <QToolButton>
+#include <QUrl>
 #include <QVBoxLayout>
 
 namespace flaci::gui {
@@ -71,6 +73,7 @@ public:
     {
         for (auto it = m_buttons.cbegin(); it != m_buttons.cend(); ++it)
             it.value()->setText(moduleTitle(it.key()));
+        m_buttons[ModuleId::Compilers]->setToolTip(CompilersWebsite);
     }
 
 private:
@@ -93,9 +96,6 @@ Module *createModule(ModuleId id, QWidget *parent)
 #ifdef FLACI_HAS_AUTOMATA
     case ModuleId::Automata: return createAutomataModule(parent);
 #endif
-#ifdef FLACI_HAS_COMPILERS
-    case ModuleId::Compilers: return createCompilersModule(parent);
-#endif
     default: return new Module(parent); // not part of this build
     }
 }
@@ -105,7 +105,7 @@ Module *createModule(ModuleId id, QWidget *parent)
 MainWindow::MainWindow()
 {
     resize(1200, 800);
-    setWindowTitle(QStringLiteral("FLACI"));
+    setWindowTitle(QStringLiteral("FLA"));
     auto *central = new QWidget;
     auto *layout = new QVBoxLayout(central);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -115,9 +115,9 @@ MainWindow::MainWindow()
     layout->addWidget(m_stack, 1);
     setCentralWidget(central);
     connect(&Navigator::instance(), &Navigator::requested, this, [this](ModuleId id, const QString &item) {
-        Module *module = showModule(id);
+        openModule(id);
         if (!item.isEmpty())
-            module->openItem(item);
+            showModule(id)->openItem(item);
     });
     connect(&I18n::instance(), &I18n::languageChanged, this, &MainWindow::retranslate);
     connect(&Navigator::instance(), &Navigator::weblinkRequested, this, &MainWindow::openWeblink);
@@ -208,9 +208,8 @@ void MainWindow::openWeblink(const QString &address)
     }
     try {
         const Item item = loadShared(link->storageKey, link->guid);
-        const ModuleId id = link->storageKey == ItemStore::automata().key() ? ModuleId::Automata
-            : link->storageKey == ItemStore::grammars().key()               ? ModuleId::Grammars
-                                                                            : ModuleId::Compilers;
+        const ModuleId id =
+            link->storageKey == ItemStore::automata().key() ? ModuleId::Automata : ModuleId::Grammars;
         showModule(id)->openShared(item);
     } catch (const Error &error) {
         showError(this, error.text);
@@ -267,6 +266,14 @@ void MainWindow::fillLanguageMenu()
     menu->addAction(T("TRANSLATE"), this, [this] { showTranslations(this); });
 }
 
+void MainWindow::openModule(ModuleId id)
+{
+    if (id == ModuleId::Compilers)
+        QDesktopServices::openUrl(QUrl(CompilersWebsite));
+    else
+        showModule(id);
+}
+
 Module *MainWindow::showModule(ModuleId id)
 {
     Module *&module = m_modules[id];
@@ -281,15 +288,14 @@ Module *MainWindow::showModule(ModuleId id)
     module->activate();
     m_menuButton->setVisible(id != ModuleId::Home);
     m_title->setText(id == ModuleId::Home
-                         ? QStringLiteral("FLACI - <b>F</b>ormal <b>L</b>anguages, <b>A</b>utomata, "
-                                          "<b>C</b>ompilers and <b>I</b>nterpreters")
+                         ? QStringLiteral("FLA - <b>F</b>ormal <b>L</b>anguages and <b>A</b>utomata")
                          : moduleTitle(id));
     m_languageButton->setText(I18n::instance().language());
     QMenu *menu = m_menuButton->menu();
     menu->clear();
     menu->setStyleSheet(QStringLiteral("QMenu { icon-size: 36px; }"));
     for (ModuleId other : AllModules)
-        menu->addAction(moduleIcon(other), moduleTitle(other), this, [this, other] { showModule(other); });
+        menu->addAction(moduleIcon(other), moduleTitle(other), this, [this, other] { openModule(other); });
     return module;
 }
 
@@ -327,9 +333,7 @@ void MainWindow::showAbout()
                                    "<a href='https://www.qt.io'>Qt</a> (LGPL), "
                                    "<a href='https://github.com/zaach/jison'>Jison</a> (MIT), "
                                    "<a href='https://github.com/lagodiuk/earley-parser-js'>earley-parser-js</a> (Apache 2.0), "
-                                   "<a href='https://fontawesome.com'>Font Awesome 4.6</a> (SIL OFL 1.1), "
-                                   "<a href='https://d3js.org'>d3</a> (BSD), jsPDF, musical.js, audiosynth, Pablo, "
-                                   "Moment.js (MIT)")
+                                   "<a href='https://fontawesome.com'>Font Awesome 4.6</a> (SIL OFL 1.1)")
                         .arg(T("ABOUT.FLACILIBS")));
     showMessage(this, T("ABOUT.FLACI"), text);
 }
