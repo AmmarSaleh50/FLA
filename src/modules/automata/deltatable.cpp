@@ -2,6 +2,7 @@
 #include "core/i18n.h"
 #include "gui/theme.h"
 #include "uitools.h"
+#include "core/enumerate.h"
 
 #include <QClipboard>
 #include <QGridLayout>
@@ -13,7 +14,6 @@
 #include <QScrollArea>
 #include <QToolButton>
 #include <QVBoxLayout>
-#include <ranges>
 
 namespace flaci::automata {
 
@@ -102,12 +102,12 @@ void DeltaTable::rebuild()
     grid->setSpacing(0);
     grid->addWidget(headCell(QStringLiteral("δ"), "border: 0px solid @Strong; border-right-width: 1px; border-bottom-width: 1px;"),
                     0, 0);
-    for (const auto [c, column] : std::views::enumerate(columns))
+    for (const auto [c, column] : enumerate(columns))
         grid->addWidget(headCell(columnTitle(column), "border: 0px solid @Strong; border-bottom-width: 1px;"), 0, c + 1);
-    for (const auto [r, state] : std::views::enumerate(states)) {
+    for (const auto [r, state] : enumerate(states)) {
         const int source = state->id;
         grid->addWidget(headCell(state->name, "border: 0px solid @Strong; border-right-width: 1px;"), r + 1, 0);
-        for (const auto [c, symbol] : std::views::enumerate(std::as_const(columns))) {
+        for (const auto [c, symbol] : enumerate(std::as_const(columns))) {
             const QList<int> current = m_document->targets(source, symbol);
             auto *cell = new QToolButton;
             cell->setObjectName(QStringLiteral("cell_%1_%2").arg(source).arg(symbol));

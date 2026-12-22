@@ -2,6 +2,7 @@
 #include "core/i18n.h"
 #include "core/storage.h"
 #include "theme.h"
+#include "core/enumerate.h"
 
 #include <QCheckBox>
 #include <QBuffer>
@@ -18,7 +19,6 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QVBoxLayout>
-#include <ranges>
 
 namespace flaci::gui {
 
@@ -131,7 +131,7 @@ bool askItemFields(QWidget *parent, const QString &title, ItemFields &fields, co
     auto *group = new QButtonGroup(&dialog);
     if (!choices.isEmpty())
         addCaption(choiceTitle);
-    for (const auto [i, choice] : std::views::enumerate(choices)) {
+    for (const auto [i, choice] : enumerate(choices)) {
         auto *radio = new QRadioButton;
         auto *label = new QLabel(choice.second);
         label->setBuddy(radio);

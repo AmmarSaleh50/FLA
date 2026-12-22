@@ -8,6 +8,7 @@
 #include "dialogs.h"
 #include "sharing.h"
 #include "theme.h"
+#include "core/enumerate.h"
 
 #include <QDateTime>
 #include <QFile>
@@ -26,7 +27,6 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
-#include <ranges>
 
 namespace flaci::gui {
 
@@ -324,7 +324,7 @@ void DocumentModule::reopenItems(const QHash<QString, QString> &ids)
         openItem(ids.value(id, id));
     m_tabs->setCurrentIndex(0);
     const QString current = ids.value(m_closedCurrent, m_closedCurrent);
-    for (const auto [i, editor] : std::views::enumerate(std::as_const(m_editors)))
+    for (const auto [i, editor] : enumerate(std::as_const(m_editors)))
         if (editor->item().id == current)
             m_tabs->setCurrentIndex(i + 1);
     m_closedItems.clear();
@@ -362,7 +362,7 @@ void DocumentModule::saveAll()
 
 void DocumentModule::openItem(const QString &itemId)
 {
-    for (const auto [i, editor] : std::views::enumerate(std::as_const(m_editors))) {
+    for (const auto [i, editor] : enumerate(std::as_const(m_editors))) {
         if (editor->item().id == itemId) {
             m_tabs->setCurrentIndex(i + 1);
             return;
@@ -514,7 +514,7 @@ QWidget *DocumentModule::createCard(const Item &item)
         if (!askChange(current))
             return;
         m_store.update(current);
-        for (const auto [i, editor] : std::views::enumerate(std::as_const(m_editors))) {
+        for (const auto [i, editor] : enumerate(std::as_const(m_editors))) {
             if (editor->item().id == current.id) {
                 editor->m_item.name = current.name;
                 editor->m_item.description = current.description;
@@ -580,7 +580,7 @@ void DocumentModule::layoutCards()
     const int columns = std::max(1, (width - CardMargin) / (CardWidth + CardMargin));
     QList<QWidget *> cards{m_createButton};
     cards += m_cards;
-    for (const auto [i, card] : std::views::enumerate(std::as_const(cards)))
+    for (const auto [i, card] : enumerate(std::as_const(cards)))
         card->move(CardMargin + i % columns * (CardWidth + CardMargin),
                    CardMargin + i / columns * (CardHeight + CardMargin));
     const int rows = int((cards.size() + columns - 1) / columns);

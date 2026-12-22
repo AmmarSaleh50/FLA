@@ -1,11 +1,11 @@
 // Port of autoLayoutAutomaton.js: randomised grid placement scored by a penalty function.
 #include "ea.h"
+#include "core/enumerate.h"
 
 #include <cmath>
 #include <limits>
 #include <numbers>
 #include <optional>
-#include <ranges>
 
 namespace flaci {
 
@@ -221,7 +221,7 @@ std::optional<Attempt> layoutAttempt(const Automaton &source, bool rename, QStri
                 places.append(gridPoint(column, row));
 
     QString combination;
-    for (const auto [i, state] : std::views::enumerate(a.states)) {
+    for (const auto [i, state] : enumerate(a.states)) {
         if (rename)
             state.name = QStringLiteral("q%1").arg(i);
         if (i > 0) {

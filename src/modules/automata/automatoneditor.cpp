@@ -13,6 +13,7 @@
 #include "simulationplayer.h"
 #include "simulationviews.h"
 #include "uitools.h"
+#include "core/enumerate.h"
 
 #include <QCheckBox>
 #include <QClipboard>
@@ -31,7 +32,6 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidgetAction>
-#include <ranges>
 
 namespace flaci::automata {
 
@@ -228,7 +228,7 @@ QWidget *AutomatonEditor::createToolBar()
     const QString alphabet = isPushdown(type) ? T("ALPHABETS") : T("ALPHABET");
     m_sideButtons = {addTool(bar, plain(InfoCircle), {}, T("AUTOEDIT.DEFINITION")),
                      addTool(bar, {}, {}, QStringLiteral("Σ  ") + alphabet)};
-    for (const auto [page, button] : std::views::enumerate(std::as_const(m_sideButtons))) {
+    for (const auto [page, button] : enumerate(std::as_const(m_sideButtons))) {
         button->setCheckable(true);
         connect(button, &QToolButton::clicked, this, [this, page] {
             closePopups();
@@ -438,7 +438,7 @@ void AutomatonEditor::showSidePage(int page)
     m_definition->setVisible(page == DefinitionPage);
     m_alphabets->setVisible(page == AlphabetPage);
     m_sideButtons[DefinitionPage]->setIcon(icon(InfoCircle, page == DefinitionPage ? color::ToolActive : color::ToolBarText));
-    for (const auto [i, button] : std::views::enumerate(std::as_const(m_sideButtons)))
+    for (const auto [i, button] : enumerate(std::as_const(m_sideButtons)))
         button->setChecked(i == page);
 }
 

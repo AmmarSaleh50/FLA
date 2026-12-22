@@ -1,6 +1,7 @@
 #include "rulediagram.h"
 #include "core/i18n.h"
 #include "theme.h"
+#include "core/enumerate.h"
 
 #include <QApplication>
 #include <QGraphicsDropShadowEffect>
@@ -15,7 +16,6 @@
 #include <QRegularExpressionValidator>
 #include <QTimer>
 #include <QToolButton>
-#include <ranges>
 
 namespace flaci::gui {
 
@@ -247,7 +247,7 @@ struct RuleDiagram::Private {
     }
     int indexOfRule(const QString &name) const
     {
-        for (const auto [i, rule] : std::views::enumerate(rules))
+        for (const auto [i, rule] : enumerate(rules))
             if (rule.name == name)
                 return i;
         return -1;
@@ -632,13 +632,13 @@ private:
     /// Innermost item at a position.
     RuleSelection itemAt(const QPointF &position) const
     {
-        for (const auto [r, rule] : std::views::enumerate(std::as_const(d.layout.rules))) {
+        for (const auto [r, rule] : enumerate(std::as_const(d.layout.rules))) {
             if (!rule.rect.contains(position))
                 continue;
-            for (const auto [a, alternative] : std::views::enumerate(rule.alternatives)) {
+            for (const auto [a, alternative] : enumerate(rule.alternatives)) {
                 if (!alternative.rect.contains(position))
                     continue;
-                for (const auto [e, element] : std::views::enumerate(alternative.elements))
+                for (const auto [e, element] : enumerate(alternative.elements))
                     if (element.contains(position))
                         return {int(r), int(a), int(e)};
                 return {int(r), int(a)};

@@ -3,11 +3,11 @@
 #include "core/grammar.h"
 #include "core/i18n.h"
 #include "core/js.h"
+#include "core/enumerate.h"
 
 #include <cmath>
 #include <functional>
 #include <optional>
-#include <ranges>
 
 namespace flaci::automata {
 
@@ -113,9 +113,9 @@ private:
     {
         QList<Use> uses;
         const bool oncePerTransition = m_type == AutomatonType::DEA || m_type == AutomatonType::MOORE;
-        for (const auto [t, transition] : std::views::enumerate(std::as_const(state.transitions))) {
+        for (const auto [t, transition] : enumerate(std::as_const(state.transitions))) {
             const QList<Label> &labels = transition.labels;
-            for (const auto [l, label] : std::views::enumerate(std::as_const(labels))) {
+            for (const auto [l, label] : enumerate(std::as_const(labels))) {
                 if (!matches(label))
                     continue;
                 uses.append({int(t), int(l)});
@@ -177,9 +177,9 @@ const State &targetOf(const Automaton &automaton, const Transition &transition)
 template <typename Predicate>
 const Label *takeTransition(const State &state, Configuration &configuration, Predicate matches)
 {
-    for (const auto [t, transition] : std::views::enumerate(std::as_const(state.transitions))) {
+    for (const auto [t, transition] : enumerate(std::as_const(state.transitions))) {
         const QList<Label> &labels = transition.labels;
-        for (const auto [l, label] : std::views::enumerate(std::as_const(labels))) {
+        for (const auto [l, label] : enumerate(std::as_const(labels))) {
             if (matches(label)) {
                 configuration.transition = t;
                 configuration.label = l;
@@ -271,7 +271,7 @@ struct Successor {
 QList<Successor> successorsNEA(const Automaton &automaton, const Machine &machine)
 {
     QList<Successor> result;
-    for (const auto [t, transition] : std::views::enumerate(machine.state->transitions)) {
+    for (const auto [t, transition] : enumerate(machine.state->transitions)) {
         for (int l = int(transition.labels.size()) - 1; l >= 0; --l) { // epsilon is sorted first, but used last
             const QString &read = transition.labels[l].read;
             if (!read.isEmpty() && (machine.input.isEmpty() || read != machine.input.first()))
@@ -288,8 +288,8 @@ QList<Successor> successorsNKA(const Automaton &automaton, const Machine &machin
 {
     QList<Successor> result;
     const QString top = machine.stack.value(0);
-    for (const auto [t, transition] : std::views::enumerate(std::as_const(machine.state->transitions))) {
-        for (const auto [l, label] : std::views::enumerate(transition.labels)) {
+    for (const auto [t, transition] : enumerate(std::as_const(machine.state->transitions))) {
+        for (const auto [l, label] : enumerate(transition.labels)) {
             if (label.top != top
                 || (!label.read.isEmpty() && (machine.input.isEmpty() || label.read != machine.input.first())))
                 continue;
@@ -360,7 +360,7 @@ SimulationResult simulateTM(const Automaton &automaton, const State *state, cons
     constexpr int Origin = 1000;
     const QString blank = automaton.stackAlphabet.value(0);
     QHash<int, QString> tape;
-    for (const auto [i, symbol] : std::views::enumerate(input))
+    for (const auto [i, symbol] : enumerate(input))
         tape.insert(Origin + i, symbol);
     const QHash<int, QString> initialTape = tape;
 

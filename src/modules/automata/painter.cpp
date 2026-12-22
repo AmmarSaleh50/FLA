@@ -1,6 +1,7 @@
 #include "painter.h"
 #include "gui/chalk.h"
 #include "gui/theme.h"
+#include "core/enumerate.h"
 
 #include <QBuffer>
 #include <QFontMetricsF>
@@ -11,7 +12,6 @@
 #include <QSvgGenerator>
 #include <cmath>
 #include <numbers>
-#include <ranges>
 
 namespace flaci::automata {
 
@@ -164,12 +164,12 @@ QRectF labelRect(const Transition &transition, const TransitionGeometry &geometr
 QRectF contentBounds(const Automaton &automaton, const AutomatonGeometry &geometry)
 {
     QRectF bounds;
-    for (const auto [s, state] : std::views::enumerate(automaton.states)) {
+    for (const auto [s, state] : enumerate(automaton.states)) {
         const double r = state.radius + 1;
         bounds |= QRectF(state.x - r, state.y - r, 2 * r, 2 * r);
         if (state.start)
             bounds |= QRectF(state.x - state.radius * 3, state.y - 24, state.radius * 3, 32);
-        for (const auto [t, transition] : std::views::enumerate(state.transitions)) {
+        for (const auto [t, transition] : enumerate(state.transitions)) {
             if (const State *target = automaton.stateById(transition.target))
                 bounds |= transitionPath(state, *target, geometry[s][t]).boundingRect().adjusted(-8, -8, 8, 8);
             bounds |= labelRect(transition, geometry[s][t]);
@@ -182,10 +182,10 @@ void paintAutomaton(QPainter &painter, const Automaton &automaton, AutomatonType
                     const AutomatonGeometry &geometry, const Highlight &highlight, const CheckResult *check)
 {
     painter.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
-    for (const auto [s, state] : std::views::enumerate(std::as_const(automaton.states))) {
+    for (const auto [s, state] : enumerate(std::as_const(automaton.states))) {
         if (state.start)
             paintStart(painter, state);
-        for (const auto [t, transition] : std::views::enumerate(std::as_const(state.transitions))) {
+        for (const auto [t, transition] : enumerate(std::as_const(state.transitions))) {
             const State *target = automaton.stateById(transition.target);
             if (!target)
                 continue;
@@ -212,7 +212,7 @@ void paintAutomaton(QPainter &painter, const Automaton &automaton, AutomatonType
         }
     }
 
-    for (const auto [s, state] : std::views::enumerate(std::as_const(automaton.states))) {
+    for (const auto [s, state] : enumerate(std::as_const(automaton.states))) {
         const QPointF centre(state.x, state.y);
         const bool playing = state.id == highlight.playingState;
         QColor halo;
@@ -239,11 +239,11 @@ void paintAutomaton(QPainter &painter, const Automaton &automaton, AutomatonType
     }
 
     painter.setFont(canvasFont());
-    for (const auto [s, state] : std::views::enumerate(std::as_const(automaton.states))) {
-        for (const auto [t, transition] : std::views::enumerate(std::as_const(state.transitions))) {
+    for (const auto [s, state] : enumerate(std::as_const(automaton.states))) {
+        for (const auto [t, transition] : enumerate(std::as_const(state.transitions))) {
             const TransitionRef ref{state.id, int(t)};
             const QList<LabelPart> parts = layoutLabels(transition, geometry[s][t]);
-            for (const auto [i, part] : std::views::enumerate(parts)) {
+            for (const auto [i, part] : enumerate(parts)) {
                 if (ref == highlight.playingTransition && i == highlight.playingLabel)
                     drawShadow(painter, part, PlayShadow);
                 else if (check && check->states[s].transitions[t].labels.contains(i))

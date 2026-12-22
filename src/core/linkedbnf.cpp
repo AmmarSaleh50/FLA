@@ -1,6 +1,6 @@
 #include "linkedbnf.h"
+#include "core/enumerate.h"
 
-#include <ranges>
 
 namespace flaci {
 
@@ -22,7 +22,7 @@ bool sortUnique(QList<BnfItem *> &items)
 
 int indexOfName(const QList<BnfItem *> &items, const QString &name)
 {
-    for (const auto [i, item] : std::views::enumerate(items))
+    for (const auto [i, item] : enumerate(items))
         if (item->name == name)
             return i;
     return -1;

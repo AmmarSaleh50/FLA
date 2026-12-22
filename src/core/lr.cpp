@@ -1,7 +1,7 @@
 #include "lr.h"
+#include "core/enumerate.h"
 
 #include <QJsonArray>
-#include <ranges>
 
 namespace flaci::lr {
 
@@ -23,7 +23,7 @@ public:
                 m_done = true;
             int token = -1;
             const char16_t first = m_position < m_input.size() ? m_input[m_position].unicode() : u'\uffff';
-            for (const auto [i, candidate] : std::views::enumerate(m_rules)) {
+            for (const auto [i, candidate] : enumerate(m_rules)) {
                 if (first < 128 && !candidate.rule.first()[first])
                     continue;
                 const auto end = candidate.rule.match(m_input, m_position);

@@ -31,7 +31,12 @@ flaci_library(flaci_app src/app flaci_gui)
 get_target_property(app_sources flaci_app SOURCES)
 list(FILTER app_sources EXCLUDE REGEX "/main\\.cpp$")
 set_property(TARGET flaci_app PROPERTY SOURCES ${app_sources})
-qt_add_executable(fla WIN32 MANUAL_FINALIZATION src/app/main.cpp $<$<BOOL:${WIN32}>:resources/flaci.rc>)
+qt_add_executable(fla WIN32 MACOSX_BUNDLE MANUAL_FINALIZATION src/app/main.cpp)
+if(WIN32) # the icon has its own target because windres fails on include directories with spaces
+    add_library(flaci_icon OBJECT resources/flaci.rc)
+    set_target_properties(flaci_icon PROPERTIES AUTOMOC OFF AUTORCC OFF LINKER_LANGUAGE CXX)
+    target_sources(fla PRIVATE $<TARGET_OBJECTS:flaci_icon>)
+endif()
 target_link_libraries(fla PRIVATE flaci_app)
 if(UNIX AND NOT APPLE)
     set_target_properties(fla PROPERTIES INSTALL_RPATH "$ORIGIN/../lib") # the installed Qt libraries
@@ -60,7 +65,12 @@ include(GNUInstallDirs)
 install(CODE [[get_filename_component(CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}" ABSOLUTE)]])
 install(TARGETS fla BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 qt_finalize_target(fla) # collects the plugins to install
-qt_generate_deploy_app_script(TARGET fla OUTPUT_SCRIPT deploy_script NO_UNSUPPORTED_PLATFORM_ERROR)
+if(WIN32) # the script of qt_generate_deploy_app_script fails in directories with spaces
+    qt_generate_deploy_script(TARGET fla OUTPUT_SCRIPT deploy_script
+        CONTENT "qt_deploy_runtime_dependencies(EXECUTABLE \"$<TARGET_FILE:fla>\" GENERATE_QT_CONF)")
+else()
+    qt_generate_deploy_app_script(TARGET fla OUTPUT_SCRIPT deploy_script NO_UNSUPPORTED_PLATFORM_ERROR)
+endif()
 install(SCRIPT ${deploy_script})
 install(FILES LICENSE THIRD_PARTY.md README.md DESTINATION .)
 install(DIRECTORY licenses DESTINATION .)

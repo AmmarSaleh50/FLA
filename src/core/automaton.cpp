@@ -1,8 +1,8 @@
 #include "automaton.h"
+#include "core/enumerate.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <ranges>
 
 namespace flaci {
 
@@ -148,7 +148,7 @@ bool Transition::hasPlain(const QString &symbol) const { return indexOfPlain(sym
 
 int Transition::indexOfPlain(const QString &symbol) const
 {
-    for (const auto [i, label] : std::views::enumerate(labels))
+    for (const auto [i, label] : enumerate(labels))
         if (label.shape == Label::Plain && label.read == symbol)
             return i;
     return -1;

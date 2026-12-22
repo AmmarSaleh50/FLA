@@ -2,6 +2,7 @@
 #include "core/i18n.h"
 #include "gui/theme.h"
 #include "uitools.h"
+#include "core/enumerate.h"
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -18,7 +19,6 @@
 #include <QVBoxLayout>
 #include <functional>
 #include <limits>
-#include <ranges>
 
 namespace flaci::automata {
 
@@ -245,7 +245,7 @@ void TransitionPopup::rebuild()
         list = new QWidget;
         auto *rows = new QVBoxLayout(list);
         rows->setContentsMargins(0, 0, 8, 0);
-        for (const auto [i, label] : std::views::enumerate(transition->labels))
+        for (const auto [i, label] : enumerate(transition->labels))
             rows->addWidget(createLabelRow(i, label));
     }
     auto *area = new QScrollArea;
@@ -305,7 +305,7 @@ QWidget *TransitionPopup::createSymbolButtons(const Transition &transition)
     QStringList symbols = m_document->automaton().alphabet;
     if (m_document->type() == AutomatonType::NEA)
         symbols.append(QString());
-    for (const auto [i, symbol] : std::views::enumerate(std::as_const(symbols))) {
+    for (const auto [i, symbol] : enumerate(std::as_const(symbols))) {
         QPushButton *button = textButton(symbol.isEmpty() ? Epsilon : buttonText(symbol), transition.hasPlain(symbol));
         button->setObjectName(QStringLiteral("symbol_") + symbol);
         button->setMinimumWidth(60);
@@ -355,7 +355,7 @@ QWidget *TransitionPopup::createLabelRow(int index, const Label &label)
         symbols->setSpacing(0);
         if (label.push.isEmpty())
             symbols->addWidget(new QLabel(Epsilon));
-        for (const auto [i, symbol] : std::views::enumerate(label.push)) { // a click removes the symbol
+        for (const auto [i, symbol] : enumerate(label.push)) { // a click removes the symbol
             auto *button = new QToolButton;
             button->setText(buttonText(symbol));
             button->setStyleSheet(QStringLiteral("padding: 2px 3px;"));

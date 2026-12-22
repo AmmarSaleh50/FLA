@@ -1,13 +1,13 @@
 #include "grammar.h"
 #include "lr.h"
 #include "resources.h"
+#include "core/enumerate.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QSet>
 #include <cmath>
-#include <ranges>
 
 namespace flaci {
 
@@ -277,7 +277,7 @@ QString bnfToText(const Grammar &grammar)
         text += rule.name.leftJustified(width) + QStringLiteral(" -> ");
         if (rule.alternatives.isEmpty())
             text += QStringLiteral("EPSILON ");
-        for (const auto [z, alternative] : std::views::enumerate(rule.alternatives)) {
+        for (const auto [z, alternative] : enumerate(rule.alternatives)) {
             if (z > 0)
                 text += QStringLiteral("| ");
             if (alternative.symbols.isEmpty())

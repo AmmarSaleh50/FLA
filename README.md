@@ -74,26 +74,145 @@ was measured with it. FLA takes 42 MB on disk, the complete port 57 MB and the E
 
 ## Build
 
-Needs CMake 3.21, a compiler and standard library with C++23 (tried: GCC 13), and Qt 6.5 or later with the modules Core, Gui,
-Widgets, Svg, Network and Test. The program contains no JavaScript and no JavaScript engine.
+FLA needs CMake 3.21, Ninja, a compiler with C++23 (GCC 13 or later) and Qt 6.5 or later with the modules Core, Gui, Widgets,
+Svg, Network and Test. The program contains no JavaScript and no JavaScript engine.
+
+| System | Built and tested |
+|---|---|
+| [Linux](#linux) | Debian 13, Ubuntu 24.04 and 26.04, Fedora, Arch Linux |
+| [Windows](#windows) | Windows 11 with MinGW 13.1 |
+| [macOS](#macos) | Not tried on a Mac yet |
+
+### Linux
+
+**1. Install the tools and Qt.**
+
+Debian 13, Ubuntu 26.04 or later:
 
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=<path to Qt>
+sudo apt update
+sudo apt install git cmake ninja-build g++ qt6-base-dev qt6-svg-dev
+```
+
+Fedora:
+
+```sh
+sudo dnf install git cmake ninja-build gcc-c++ qt6-qtbase-devel qt6-qtsvg-devel
+```
+
+Arch Linux:
+
+```sh
+sudo pacman -Syu --needed git cmake ninja gcc qt6-base qt6-svg
+```
+
+Ubuntu 24.04 only has Qt 6.4, which is too old. Download Qt 6.8 into your home directory with
+[aqtinstall](https://github.com/miurahr/aqtinstall) instead (no account needed):
+
+```sh
+sudo apt update
+sudo apt install git cmake ninja-build g++ pipx libgl-dev libegl1 libglib2.0-0 libdbus-1-3 \
+    libwayland-cursor0 libwayland-egl1 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 \
+    libxcb-shape0 libxcb-xkb1 libxkbcommon-x11-0
+pipx run --spec aqtinstall aqt install-qt linux desktop 6.8.3 linux_gcc_64 -O ~/Qt
+```
+
+**2. Build and start FLA.**
+
+```sh
+git clone https://github.com/AmmarSaleh50/FLA.git
+cd FLA
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
-ctest --test-dir build
-cmake --install build --prefix dist    # program with the Qt libraries it needs
+./build/fla
 ```
 
-On Windows the compiler and Qt must be in the `PATH`, e.g. with Qt 6.8.3 and MinGW 13.1 in Git Bash:
+With the downloaded Qt (Ubuntu 24.04) the third command is:
 
 ```sh
-export PATH="<Qt>/Tools/mingw1310_64/bin:<Qt>/6.8.3/mingw_64/bin:$PATH"
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="<Qt>/6.8.3/mingw_64" -DCMAKE_CXX_COMPILER=g++
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$HOME/Qt/6.8.3/gcc_64
 ```
 
-It has been built and all tests pass on Windows 11 (MinGW 13.1) and Ubuntu 24.04 (GCC 13.3). macOS has not been tried.
-On Linux the installed program needs the usual packages for Qt programs, e.g. `libopengl0`, `libxcb-cursor0`,
-`libxcb-icccm4`, `libxcb-keysyms1`, `libxcb-xkb1` and `libxkbcommon-x11-0`.
+`cmake --install build --prefix dist` makes a directory with the program and its Qt libraries. This is only useful with the
+downloaded Qt. With the Qt of the system, start the program in `build`.
+
+### Windows
+
+All commands are for PowerShell.
+
+**1. Install the tools**, then open a new PowerShell window:
+
+```powershell
+winget install Git.Git
+winget install Kitware.CMake
+winget install Ninja-build.Ninja
+winget install Python.Python.3.13
+```
+
+**2. Download Qt and its compiler** to `C:\Qt` with [aqtinstall](https://github.com/miurahr/aqtinstall) (no account needed):
+
+```powershell
+py -m pip install aqtinstall
+py -m aqt install-qt windows desktop 6.8.3 win64_mingw -O C:\Qt
+py -m aqt install-tool windows desktop tools_mingw1310 qt.tools.win64_mingw1310 -O C:\Qt
+```
+
+The [installer of Qt](https://www.qt.io/download-qt-installer-oss) works as well. Choose *MinGW 64-bit* of Qt 6.8 and
+*MinGW 13.1.0 64-bit* under *Build Tools* there.
+
+**3. Build FLA.** The first line is needed again in every new window:
+
+```powershell
+$env:Path = "C:\Qt\Tools\mingw1310_64\bin;C:\Qt\6.8.3\mingw_64\bin;$env:Path"
+git clone https://github.com/AmmarSaleh50/FLA.git
+cd FLA
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64" "-DCMAKE_CXX_COMPILER=g++"
+cmake --build build
+cmake --install build --prefix dist
+```
+
+**4. Start it** with `.\dist\bin\fla.exe` or a double click on that file. The directory `dist` contains everything the
+program needs and can be copied to other computers.
+
+### macOS
+
+These steps have not been tried on a Mac yet. The source has been checked with Clang 19 and libc++, the standard library that
+macOS uses.
+
+**1. Install the tools.** Qt needs [Xcode](https://apps.apple.com/app/xcode/id497799835) 16 or later. The rest comes from
+[Homebrew](https://brew.sh):
+
+```sh
+brew install git cmake ninja qtbase qtsvg
+```
+
+**2. Build and start FLA.**
+
+```sh
+git clone https://github.com/AmmarSaleh50/FLA.git
+cd FLA
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix)"
+cmake --build build
+open build/fla.app
+```
+
+### Tests
+
+```sh
+ctest --test-dir build -j 4 --output-on-failure
+```
+
+The tests open windows. On Linux without a screen, set `QT_QPA_PLATFORM=offscreen` before.
+
+### If something goes wrong
+
+| Message | Solution |
+|---|---|
+| `Could not find a package configuration file provided by "Qt6"` | Qt or its development packages are missing, or `CMAKE_PREFIX_PATH` is wrong. It must be the directory that contains `lib/cmake/Qt6`. |
+| `Could not find a configuration file for package "Qt6" that is compatible with requested version "6.5"` | The Qt of the system is too old. Use the steps for Ubuntu 24.04. |
+| `error while loading shared libraries` or `no Qt platform plugin could be initialized` (Linux) | Install the `lib…` packages listed for Ubuntu 24.04. |
+| `Qt6Core.dll was not found` (Windows) | Start `dist\bin\fla.exe`, not the file in `build`. |
+| Errors after changing the compiler or Qt | Delete the directory `build` and start again with `cmake -S . -B build …`. |
 
 ## Command line
 

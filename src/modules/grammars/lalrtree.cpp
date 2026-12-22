@@ -3,6 +3,7 @@
 #include "core/grid.h"
 #include "core/i18n.h"
 #include "core/lr.h"
+#include "core/enumerate.h"
 
 #include <QBitArray>
 #include <algorithm>
@@ -68,7 +69,7 @@ private:
             }
         }
         m_productionsOf.resize(size_t(m_symbolCount));
-        for (const auto [number, production] : std::views::enumerate(m_productions))
+        for (const auto [number, production] : enumerate(m_productions))
             m_productionsOf[size_t(production.symbol)].push_back(int(number));
     }
 
@@ -159,14 +160,14 @@ private:
         const auto followOf = [this](int state, int symbol) {
             return &m_follow.try_emplace({state, symbol}, m_symbolCount).first->second;
         };
-        for (const auto [start, items] : std::views::enumerate(m_states)) {
+        for (const auto [start, items] : enumerate(m_states)) {
             for (const Item &item : items) {
                 if (item.dot != 0)
                     continue;
                 const Production &production = productionOf(item);
                 const QBitArray *whole = followOf(int(start), production.symbol);
                 int state = int(start);
-                for (const auto [i, symbol] : std::views::enumerate(production.handle)) {
+                for (const auto [i, symbol] : enumerate(production.handle)) {
                     if (symbol == EndSymbol)
                         break;
                     if (!productionsOf(symbol).empty()) {

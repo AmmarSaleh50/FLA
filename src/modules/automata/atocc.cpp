@@ -73,7 +73,7 @@ private:
             a.states.last().transitions.append(transition);
             m_targets.append(attribute("target"));
         } else if (name == QLatin1String("LABEL") && inside("TRANSITION") && inside("STATE")) {
-            m_labels.append({a.states.last().id, int(a.states.last().transitions.size()) - 1, {}});
+            m_labels.append(LabelSource{a.states.last().id, int(a.states.last().transitions.size()) - 1, {}});
             for (const QXmlStreamAttribute &attribute : m_xml.attributes())
                 m_labels.last().attributes.insert(attribute.name().toString(), attribute.value().toString());
         } else if (name == QLatin1String("INPUT") && inside("SIMULATIONINPUT") && inside("LAYOUT")) {
