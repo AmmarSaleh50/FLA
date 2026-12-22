@@ -1,0 +1,567 @@
+// Regular expressions: explanations with examples and a page for experiments.
+#include "core/ea.h"
+#include "core/grammar.h"
+#include "core/i18n.h"
+#include "core/regexconvert.h"
+#include "core/storage.h"
+#include "gui/dialogs.h"
+#include "gui/module.h"
+#include "gui/theme.h"
+#include "railroad.h"
+
+#include <QHBoxLayout>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QLabel>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QRegularExpression>
+#include <QScrollArea>
+#include <QSyntaxHighlighter>
+#include <QTabWidget>
+#include <QTimer>
+#include <QToolButton>
+#include <QVBoxLayout>
+#include <functional>
+#include <optional>
+
+namespace flaci::gui {
+
+namespace {
+
+constexpr int ContentWidth = 970;
+constexpr int InputDelay = 500;
+const QString SmallCaption = QStringLiteral("font-size: 12px; color: rgba(0,0,0,0.54);");
+
+/// Syntax tree if the expression is valid and not empty.
+std::optional<RegexNode> tryParse(const QString &expression)
+{
+    if (expression.isEmpty() || !lineMatcher(expression).isValid())
+        return std::nullopt;
+    try {
+        return parseRegex(expression);
+    } catch (const Error &) {
+        return std::nullopt;
+    }
+}
+
+QLabel *richLabel(const QString &text = {})
+{
+    auto *label = new QLabel(text);
+    label->setTextFormat(Qt::RichText);
+    label->setWordWrap(true);
+    label->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    return label;
+}
+
+QScrollArea *scrollPage(QWidget *content)
+{
+    auto *area = new QScrollArea;
+    area->setFrameShape(QFrame::NoFrame);
+    area->setWidgetResizable(true);
+    area->setWidget(content);
+    return area;
+}
+
+/// Expression input with the lines of a sample text and the railroad diagram.
+class ExampleRow : public QWidget {
+public:
+    explicit ExampleRow(const QString &storageKey = {}) : m_storageKey(storageKey)
+    {
+        auto *layout = new QVBoxLayout(this);
+        auto *row = new QHBoxLayout;
+        row->setSpacing(24);
+        layout->addLayout(row);
+        auto *left = new QVBoxLayout;
+        m_caption = new QLabel;
+        m_caption->setStyleSheet(SmallCaption);
+        m_input = new QLineEdit;
+        m_error = new QLabel;
+        m_error->setStyleSheet(QStringLiteral("color: red; font-size: 12px;"));
+        left->addWidget(m_caption);
+        left->addWidget(m_input);
+        left->addWidget(m_error);
+        left->addStretch();
+        row->addLayout(left, 1);
+        auto *right = new QVBoxLayout;
+        m_wordsCaption = new QLabel;
+        m_wordsCaption->setStyleSheet(SmallCaption);
+        m_words = richLabel();
+        right->addWidget(m_wordsCaption);
+        right->addWidget(m_words);
+        right->addStretch();
+        row->addLayout(right, 1);
+        m_diagramCaption = new QLabel;
+        m_diagramCaption->setStyleSheet(SmallCaption);
+        layout->addWidget(m_diagramCaption);
+        m_diagram = new RailroadDiagram;
+        layout->addWidget(m_diagram);
+
+        m_timer.setSingleShot(true);
+        m_timer.setInterval(InputDelay);
+        connect(m_input, &QLineEdit::textEdited, &m_timer, qOverload<>(&QTimer::start));
+        connect(&m_timer, &QTimer::timeout, this, [this] {
+            if (!m_storageKey.isEmpty())
+                Storage::instance().setValue(m_storageKey, m_input->text());
+            apply();
+        });
+    }
+
+    void setTexts(const QString &expression, const QString &sample)
+    {
+        m_caption->setText(T("REGEXPEDIT.REGEXP"));
+        m_wordsCaption->setText(T("REGEXPEDIT.SEARCHTEXT"));
+        m_diagramCaption->setText(T("REGEXPEDIT.RAILROAD.TITLE"));
+        m_input->setText(m_storageKey.isEmpty() ? expression : Storage::instance().value(m_storageKey));
+        m_sample = sample;
+        apply();
+    }
+
+private:
+    void apply()
+    {
+        const QString expression = m_input->text();
+        const auto tree = tryParse(expression);
+        m_error->setText(tree || expression.isEmpty() ? QString() : T("ERRORS.NOREGEXP"));
+        const QRegularExpression matcher = lineMatcher(expression);
+        QStringList lines;
+        for (const QString &line : m_sample.split(QLatin1Char('\n'))) {
+            const QString text = line.toHtmlEscaped().replace(QLatin1Char(' '), QStringLiteral("&nbsp;"));
+            lines.append(tree && matcher.match(line).hasMatch()
+                             ? QStringLiteral("<b style='color:green'>%1</b>").arg(text)
+                             : text);
+        }
+        m_words->setText(lines.join(QStringLiteral("<br>")));
+        m_diagramCaption->setVisible(tree.has_value());
+        if (tree)
+            m_diagram->setExpression(*tree);
+        else
+            m_diagram->clear();
+    }
+
+    QString m_storageKey;
+    QString m_sample;
+    QLabel *m_caption, *m_error, *m_wordsCaption, *m_words, *m_diagramCaption;
+    QLineEdit *m_input;
+    RailroadDiagram *m_diagram;
+    QTimer m_timer;
+};
+
+class DefinitionPage : public QWidget {
+public:
+    DefinitionPage()
+    {
+        auto *outer = new QHBoxLayout(this);
+        auto *column = new QWidget;
+        column->setMaximumWidth(ContentWidth);
+        outer->addWidget(column, 1);
+        outer->addStretch(0);
+        auto *layout = new QVBoxLayout(column);
+        layout->setSpacing(14);
+        addText(layout, "DEFREGEXP", true);
+        addText(layout, "INTRODUCTION", false);
+        const char *explanations[] = {"DEFSINGLECHARS", "DEFALTERNATIVE", "DEFOPTIONAL",
+                                      "DEFSTAR",        "DEFCLASSES",     "DEFCLASSRANGE"};
+        for (int i = 0; i < 6; ++i) {
+            addText(layout, explanations[i], true);
+            addText(layout, QStringLiteral("EXAMPLES.TEXT%1").arg(i + 1), false);
+            addRow(layout, new ExampleRow, QStringLiteral("EXAMPLES.EXPRESSION%1").arg(i + 1),
+                   QStringLiteral("EXAMPLES.SAMPLETEXT%1").arg(i + 1));
+        }
+        addText(layout, "DEFSPECIALCHARS", true);
+        for (int i = 1; i <= 4; ++i) {
+            addText(layout, QStringLiteral("EXAMPLES.TASK%1").arg(i), false);
+            addRow(layout, new ExampleRow(QStringLiteral("RegExpTask%1").arg(i)), QString(),
+                   QStringLiteral("EXAMPLES.SAMPLETASK%1").arg(i));
+        }
+        layout->addStretch();
+        retranslate();
+    }
+
+    void retranslate()
+    {
+        for (const auto &update : std::as_const(m_updates))
+            update();
+    }
+
+private:
+    static QString key(const QString &name) { return QStringLiteral("REGEXPEDIT.") + name; }
+
+    void addText(QVBoxLayout *layout, const QString &name, bool card)
+    {
+        QLabel *label = richLabel();
+        if (card)
+            label->setStyleSheet(QStringLiteral("background: white; padding: 16px 20px; border: 1px solid #ddd;"));
+        layout->addWidget(label);
+        m_updates.append([label, name] { label->setText(T(key(name))); });
+    }
+    void addText(QVBoxLayout *layout, const char *name, bool card) { addText(layout, QString::fromLatin1(name), card); }
+    void addRow(QVBoxLayout *layout, ExampleRow *row, const QString &expression, const QString &sample)
+    {
+        layout->addWidget(row);
+        m_updates.append([row, expression, sample] {
+            row->setTexts(expression.isEmpty() ? QString() : T(key(expression)), T(key(sample)));
+        });
+    }
+
+    QList<std::function<void()>> m_updates;
+};
+
+/// Shows matching lines in bold green.
+class MatchHighlighter : public QSyntaxHighlighter {
+public:
+    using QSyntaxHighlighter::QSyntaxHighlighter;
+    void setExpression(const std::optional<QRegularExpression> &expression)
+    {
+        m_expression = expression;
+        rehighlight();
+    }
+
+protected:
+    void highlightBlock(const QString &text) override
+    {
+        if (!m_expression || !m_expression->match(text).hasMatch())
+            return;
+        QTextCharFormat format;
+        format.setForeground(QColor(0, 128, 0));
+        format.setFontWeight(QFont::Bold);
+        setFormat(0, int(text.size()), format);
+    }
+
+private:
+    std::optional<QRegularExpression> m_expression;
+};
+
+class ExperimentPage : public QWidget {
+public:
+    ExperimentPage()
+    {
+        Storage &storage = Storage::instance();
+        auto *outer = new QHBoxLayout(this);
+        outer->setContentsMargins(0, 0, 0, 0);
+        outer->setSpacing(0);
+
+        auto *content = new QWidget;
+        auto *layout = new QVBoxLayout(content);
+        layout->setContentsMargins(20, 20, 20, 20);
+        auto *row = new QHBoxLayout;
+        row->setSpacing(24);
+        layout->addLayout(row);
+
+        // expressions
+        auto *left = new QVBoxLayout;
+        row->addLayout(left, 1);
+        m_caption = caption(left);
+        auto *first = new QHBoxLayout;
+        m_input = new QLineEdit(storage.value(QStringLiteral("regExpEditInput")));
+        m_input->setObjectName(QStringLiteral("expression"));
+        m_switch = iconButton(0xf07d, QString()); // fa-arrows-v
+        first->addWidget(m_input);
+        first->addWidget(m_switch);
+        left->addLayout(first);
+        m_error = message(left, QStringLiteral("red"));
+        m_compare = textButton(QString());
+        left->addWidget(m_compare, 0, Qt::AlignLeft);
+        m_secondRow = new QWidget;
+        auto *second = new QVBoxLayout(m_secondRow);
+        second->setContentsMargins(0, 0, 0, 0);
+        m_secondCaption = caption(second);
+        auto *secondInput = new QHBoxLayout;
+        m_second = new QLineEdit(storage.value(QStringLiteral("regExpEditInput2")));
+        m_second->setObjectName(QStringLiteral("secondExpression"));
+        m_closeSecond = iconButton(fa::Times, QString());
+        secondInput->addWidget(m_second);
+        secondInput->addWidget(m_closeSecond);
+        second->addLayout(secondInput);
+        m_secondError = message(second, QStringLiteral("red"));
+        m_result = message(second, QStringLiteral("green"));
+        m_result->setObjectName(QStringLiteral("comparison"));
+        left->addWidget(m_secondRow);
+        left->addStretch();
+
+        // words
+        auto *right = new QVBoxLayout;
+        row->addLayout(right, 1);
+        auto *wordsHead = new QHBoxLayout;
+        m_wordsCaption = new QLabel;
+        m_wordsCaption->setStyleSheet(SmallCaption);
+        wordsHead->addWidget(m_wordsCaption, 1);
+        m_random = textButton(QString());
+        m_random->setObjectName(QStringLiteral("randomWords"));
+        wordsHead->addWidget(m_random);
+        right->addLayout(wordsHead);
+        m_words = new QPlainTextEdit(storage.value(QStringLiteral("regExpEditInputText")));
+        m_words->setObjectName(QStringLiteral("words"));
+        m_words->setMinimumHeight(140);
+        m_words->setMaximumHeight(240);
+        right->addWidget(m_words);
+        m_highlighter = new MatchHighlighter(m_words->document());
+
+        m_diagramCaption = caption(layout);
+        m_diagram = new RailroadDiagram;
+        layout->addWidget(m_diagram);
+        auto *buttons = new QHBoxLayout;
+        for (QPushButton **button : {&m_toNea, &m_toGrammar, &m_toRegular}) {
+            *button = textButton(QString(), true);
+            buttons->addWidget(*button);
+        }
+        buttons->addStretch();
+        layout->addSpacing(12);
+        layout->addLayout(buttons);
+        layout->addStretch();
+        outer->addWidget(scrollPage(content), 1);
+
+        m_reference = richLabel();
+        m_reference->setAlignment(Qt::AlignTop);
+        m_reference->setStyleSheet(QStringLiteral("background: white; padding: 10px;"));
+        QScrollArea *sidebar = scrollPage(m_reference);
+        sidebar->setFixedWidth(320);
+        sidebar->setStyleSheet(QStringLiteral("QScrollArea { background: white; border-left: 1px solid #ddd; }"));
+        outer->addWidget(sidebar);
+
+        m_timer.setSingleShot(true);
+        m_timer.setInterval(InputDelay);
+        connect(&m_timer, &QTimer::timeout, this, &ExperimentPage::apply);
+        connect(m_input, &QLineEdit::textChanged, &m_timer, qOverload<>(&QTimer::start));
+        connect(m_second, &QLineEdit::textChanged, &m_timer, qOverload<>(&QTimer::start));
+        connect(m_words, &QPlainTextEdit::textChanged, this, [this] {
+            Storage::instance().setValue(QStringLiteral("regExpEditInputText"), m_words->toPlainText());
+        });
+        connect(m_compare, &QPushButton::clicked, this, [this] { setComparing(true); });
+        connect(m_closeSecond, &QToolButton::clicked, this, [this] { setComparing(false); });
+        connect(m_switch, &QToolButton::clicked, this, [this] {
+            const QString text = m_input->text();
+            m_input->setText(m_second->text());
+            m_second->setText(text);
+            apply();
+        });
+        connect(m_random, &QPushButton::clicked, this, [this] {
+            if (m_tree)
+                m_words->setPlainText(randomRegexWords(*m_tree).join(QLatin1Char('\n')) + QLatin1Char('\n'));
+        });
+        connect(m_toNea, &QPushButton::clicked, this, [this] { convert(&ExperimentPage::saveAsNEA); });
+        connect(m_toGrammar, &QPushButton::clicked, this, [this] { convert(&ExperimentPage::saveAsGrammar); });
+        connect(m_toRegular, &QPushButton::clicked, this, [this] { convert(&ExperimentPage::saveAsRegularGrammar); });
+        setComparing(storage.value(QStringLiteral("RegExpDoCompare")) == QLatin1String("1"));
+        retranslate();
+    }
+
+    void retranslate()
+    {
+        m_caption->setText(T("REGEXPEDIT.REGEXPFORL"));
+        m_secondCaption->setText(T("REGEXPEDIT.REGEXP2"));
+        m_compare->setText(T("REGEXPEDIT.COMPAREREGEXP"));
+        m_wordsCaption->setText(T("REGEXPEDIT.SEARCHTEXT"));
+        m_random->setText(T("REGEXPEDIT.RANDOMWORDS"));
+        m_diagramCaption->setText(T("REGEXPEDIT.RAILROAD.TITLE"));
+        m_toNea->setText(T("REGEXPEDIT.SAVEASNEA"));
+        m_toGrammar->setText(T("REGEXPEDIT.SAVEASGRAMMAR"));
+        m_toRegular->setText(T("REGEXPEDIT.SAVEASREGRAMMAR"));
+        static const std::pair<const char *, int> entries[] = {
+            {"a", 1},     {"abc", 2},  {"(x|y)", 3},   {"[abc]", 4}, {"[^abc]", 5}, {"[0-9]", 6},
+            {"[^0-9]", 7}, {"n+", 8},  {"n*", 9},      {"n{2,4}", 22}, {"n?", 10},  {".", 11},
+            {"\\[", 12},  {"\\w", 13}, {"\\W", 14},    {"\\d", 15},  {"\\D", 16},   {"\\s", 17},
+            {"\\S", 18},  {"\\n", 19}, {"\\r", 20},    {"\\t", 21}};
+        QString html = QStringLiteral("<p style='font-size:17px'><b>%1</b></p><table cellpadding='7'>")
+                           .arg(T("REGEXPEDIT.REFERENCE.TITLE"));
+        for (const auto &[expression, number] : entries)
+            html += QStringLiteral("<tr><td><b>%1</b></td><td>%2</td></tr>")
+                        .arg(QString::fromLatin1(expression),
+                             T(QStringLiteral("REGEXPEDIT.REFERENCE.R%1").arg(number)));
+        m_reference->setText(html + QStringLiteral("</table>"));
+        apply();
+    }
+
+    void setExpression(const QString &expression)
+    {
+        m_input->setText(expression);
+        apply();
+    }
+
+    void saveNow()
+    {
+        if (m_timer.isActive()) {
+            m_timer.stop();
+            apply();
+        }
+    }
+
+private:
+    static QLabel *caption(QVBoxLayout *layout)
+    {
+        auto *label = new QLabel;
+        label->setStyleSheet(SmallCaption);
+        layout->addWidget(label);
+        return label;
+    }
+    static QLabel *message(QVBoxLayout *layout, const QString &color)
+    {
+        auto *label = new QLabel;
+        label->setWordWrap(true);
+        label->setStyleSheet(QStringLiteral("font-size: 12px; color: %1;").arg(color));
+        layout->addWidget(label);
+        return label;
+    }
+
+    void setComparing(bool comparing)
+    {
+        m_comparing = comparing;
+        Storage::instance().setValue(QStringLiteral("RegExpDoCompare"),
+                                     comparing ? QStringLiteral("1") : QStringLiteral("0"));
+        m_secondRow->setVisible(comparing);
+        m_switch->setVisible(comparing);
+        m_compare->setVisible(!comparing);
+        apply();
+    }
+
+    void apply()
+    {
+        m_timer.stop();
+        const QString expression = m_input->text();
+        m_tree = tryParse(expression);
+        const bool valid = m_tree.has_value();
+        if (valid || expression.isEmpty())
+            Storage::instance().setValue(QStringLiteral("regExpEditInput"), expression);
+        m_error->setText(valid || expression.isEmpty() ? QString() : T("ERRORS.NOREGEXP"));
+        m_highlighter->setExpression(valid ? std::optional(lineMatcher(expression)) : std::nullopt);
+        m_diagramCaption->setVisible(valid);
+        if (valid)
+            m_diagram->setExpression(*m_tree);
+        else
+            m_diagram->clear();
+        for (QPushButton *button : {m_random, m_toNea, m_toGrammar, m_toRegular})
+            button->setEnabled(valid);
+        if (m_comparing)
+            compare();
+    }
+
+    void compare()
+    {
+        const QString second = m_second->text();
+        Storage::instance().setValue(QStringLiteral("regExpEditInput2"), second);
+        const bool secondValid = tryParse(second).has_value();
+        m_secondError->setText(secondValid || second.isEmpty() ? QString() : T("ERRORS.NOREGEXP"));
+        m_result->clear();
+        if (!m_tree || !secondValid)
+            return;
+        bool equal = false;
+        try {
+            equal = areRegexEquivalent(m_input->text(), second);
+        } catch (const Error &) {
+            // valid for matching, but outside of what can be converted to an automaton
+            m_secondError->setText(T("REGEXPEDIT.ISNOTREGULAR"));
+            return;
+        }
+        m_result->setStyleSheet(QStringLiteral("font-size: 12px; color: %1;").arg(equal ? "green" : "red"));
+        m_result->setText(equal ? T("REGEXPEDIT.EQUALREGEXP") : T("REGEXPEDIT.NOTEQUALREGEXP"));
+    }
+
+    void convert(void (ExperimentPage::*action)())
+    {
+        saveNow();
+        if (!m_tree)
+            return;
+        if (!isRegularExpressionRegular(m_input->text())) {
+            showMessage(this, T("HINT"), T("REGEXPEDIT.ISNOTREGULAR"));
+            return;
+        }
+        try {
+            (this->*action)();
+        } catch (const Error &error) {
+            showError(this, error.text);
+        }
+    }
+
+    void saveAsNEA()
+    {
+        Item item;
+        item.name = m_input->text();
+        item.setText("Type", QStringLiteral("NEA"));
+        item.json = autoLayout(regexToNEA(m_input->text())).toJsonString();
+        Navigator::instance().open(ModuleId::Automata, ItemStore::automata().add(item).id);
+    }
+
+    void saveGrammar(const QString &text, const QString &testInput)
+    {
+        const Grammar grammar = parseBNF(text);
+        const QJsonObject json{{QStringLiteral("bnf"), grammar.rulesToJson()},
+                               {QStringLiteral("lex"), QJsonObject{{QStringLiteral("rules"), grammar.lexToJson()}}},
+                               {QStringLiteral("inputText"), text},
+                               {QStringLiteral("testInput"), testInput}};
+        Item item;
+        item.name = m_input->text();
+        item.setText("Language", QStringLiteral("L"));
+        item.setText("GrammarText", text);
+        item.json = QString::fromUtf8(QJsonDocument(json).toJson(QJsonDocument::Compact));
+        Navigator::instance().open(ModuleId::Grammars, ItemStore::grammars().add(item).id);
+    }
+    void saveAsGrammar()
+    {
+        saveGrammar(regexToGrammar(m_input->text()), m_words->toPlainText().section(QLatin1Char('\n'), 0, 0));
+    }
+    void saveAsRegularGrammar()
+    {
+        const LayoutSuspender suspend; // the positions are not needed
+        saveGrammar(eaToGrammar(minimalDEA(neaToDea(regexToNEA(m_input->text())))), QString());
+    }
+
+    QLabel *m_caption, *m_error, *m_secondCaption, *m_secondError, *m_result, *m_wordsCaption, *m_diagramCaption,
+        *m_reference;
+    QLineEdit *m_input, *m_second;
+    QToolButton *m_switch, *m_closeSecond;
+    QPushButton *m_compare, *m_random, *m_toNea, *m_toGrammar, *m_toRegular;
+    QWidget *m_secondRow;
+    QPlainTextEdit *m_words;
+    MatchHighlighter *m_highlighter;
+    RailroadDiagram *m_diagram;
+    std::optional<RegexNode> m_tree;
+    bool m_comparing = false;
+    QTimer m_timer;
+};
+
+class RegExpModule : public Module {
+public:
+    explicit RegExpModule(QWidget *parent) : Module(parent)
+    {
+        auto *layout = new QVBoxLayout(this);
+        layout->setContentsMargins(0, 0, 0, 0);
+        m_tabs = new QTabWidget;
+        layout->addWidget(m_tabs);
+        m_definition = new DefinitionPage;
+        m_experiment = new ExperimentPage;
+        m_tabs->addTab(scrollPage(m_definition), QString());
+        m_tabs->addTab(m_experiment, QString());
+        updateTitles();
+    }
+    void retranslate() override
+    {
+        updateTitles();
+        m_definition->retranslate();
+        m_experiment->retranslate();
+    }
+    /// Other modules pass the expression itself.
+    void openItem(const QString &expression) override
+    {
+        m_tabs->setCurrentIndex(1);
+        m_experiment->setExpression(expression);
+    }
+    void saveAll() override { m_experiment->saveNow(); }
+
+private:
+    void updateTitles()
+    {
+        m_tabs->setTabText(0, T("REGEXPEDIT.DEFINITION"));
+        m_tabs->setTabText(1, T("REGEXPEDIT.EXPERIMENT"));
+    }
+
+    QTabWidget *m_tabs;
+    DefinitionPage *m_definition;
+    ExperimentPage *m_experiment;
+};
+
+} // namespace
+
+Module *createRegExpModule(QWidget *parent) { return new RegExpModule(parent); }
+
+} // namespace flaci::gui

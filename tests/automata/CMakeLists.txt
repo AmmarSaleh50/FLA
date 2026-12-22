@@ -1,0 +1,9 @@
+add_executable(flaci_automata_difftest difftest.cpp)
+target_link_libraries(flaci_automata_difftest PRIVATE flaci_automata)
+add_test(NAME automata_match_original COMMAND flaci_automata_difftest ${CMAKE_CURRENT_SOURCE_DIR}/automata.json)
+
+add_executable(test_automatoneditor test_automatoneditor.cpp)
+target_link_libraries(test_automatoneditor PRIVATE flaci_automata Qt6::Test)
+add_test(NAME automaton_editor COMMAND test_automatoneditor)
+
+set_tests_properties(automata_match_original automaton_editor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
