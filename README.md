@@ -1,5 +1,13 @@
 # FLA
 
+[![Debian 13](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/debian-13.yml?branch=main&label=Debian%2013&logo=debian&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/debian-13.yml)
+[![Ubuntu 24.04](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/ubuntu-24.04.yml?branch=main&label=Ubuntu%2024.04&logo=ubuntu&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/ubuntu-24.04.yml)
+[![Ubuntu 26.04](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/ubuntu-26.04.yml?branch=main&label=Ubuntu%2026.04&logo=ubuntu&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/ubuntu-26.04.yml)
+[![Fedora](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/fedora.yml?branch=main&label=Fedora&logo=fedora&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/fedora.yml)
+[![Arch Linux](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/arch.yml?branch=main&label=Arch%20Linux&logo=archlinux&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/arch.yml)
+[![Windows](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/windows.yml?branch=main&label=Windows)](https://github.com/AmmarSaleh50/FLA/actions/workflows/windows.yml)
+[![macOS](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/macos.yml?branch=main&label=macOS&logo=apple&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/macos.yml)
+
 **F**ormal **L**anguages and **A**utomata: a native C++23/Qt 6 port of the theory part of
 [FLACI](https://github.com/gitmh/FLACI), the learning environment by Michael Hielscher. Ported from commit `dd4a8ce`.
 
@@ -203,6 +211,15 @@ ctest --test-dir build -j 4 --output-on-failure
 ```
 
 The tests open windows. On Linux without a screen, set `QT_QPA_PLATFORM=offscreen` before.
+
+### Build check
+
+After every push and for every pull request, GitHub builds FLA with the commands above, runs the tests and starts the program,
+on each system separately. The badges at the top show the results for `main`: a red one means that FLA does not build or a test
+fails on that system. A click on it leads to the logs.
+
+The checks are defined in `.github/workflows`, one file for each system. Debian, Ubuntu 26.04, Fedora and Arch Linux share the
+steps in `linux.yml`. When a command of this section changes, change it there too.
 
 ### If something goes wrong
 

@@ -1,0 +1,35 @@
+name: Windows
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  QT_QPA_PLATFORM: offscreen
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          py -m pip install aqtinstall
+          py -m aqt install-qt windows desktop 6.8.3 win64_mingw -O C:\Qt
+          py -m aqt install-tool windows desktop tools_mingw1310 qt.tools.win64_mingw1310 -O C:\Qt
+          "C:\Qt\Tools\mingw1310_64\bin", "C:\Qt\6.8.3\mingw_64\bin" | Out-File -Append $env:GITHUB_PATH
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64" "-DCMAKE_CXX_COMPILER=g++"
+      - run: cmake --build build
+      - run: ctest --test-dir build -j 4 --output-on-failure
+      - run: cmake --install build --prefix dist
+      - name: Start the installed program
+        env:
+          QT_QPA_PLATFORM: windows
+        run: |
+          $env:Path = "C:\Windows\System32;C:\Windows"
+          $program = Start-Process -PassThru -Wait .\dist\bin\fla.exe -ArgumentList '--storage', 'storage.json', '--screenshot', 'start.png'
+          if ($program.ExitCode -or -not (Test-Path start.png)) { throw "exit code $($program.ExitCode)" }

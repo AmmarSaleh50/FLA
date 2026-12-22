@@ -1,0 +1,33 @@
+name: macOS
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  QT_QPA_PLATFORM: offscreen
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install git cmake ninja qtbase qtsvg
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix)"
+      - run: cmake --build build -- -k 0
+      - run: ctest --test-dir build -j 3 --output-on-failure
+      - name: Start the program
+        env:
+          QT_QPA_PLATFORM: cocoa
+        run: ./build/fla.app/Contents/MacOS/fla --storage storage.json --screenshot start.png && test -s start.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: macos-start-page
+          path: start.png
+          if-no-files-found: ignore

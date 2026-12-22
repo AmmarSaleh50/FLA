@@ -1,0 +1,32 @@
+# Builds and tests FLA with the Qt of a Linux distribution. Used by the workflows of the distributions.
+name: Linux
+on:
+  workflow_call:
+    inputs:
+      image:
+        description: Container of the distribution
+        type: string
+        required: true
+      install:
+        description: Command of the README that installs the tools and Qt
+        type: string
+        required: true
+permissions:
+  contents: read
+env:
+  QT_QPA_PLATFORM: offscreen
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    container: ${{ inputs.image }}
+    timeout-minutes: 40
+    steps:
+      - run: ${{ inputs.install }}
+        env:
+          DEBIAN_FRONTEND: noninteractive
+      - uses: actions/checkout@v7
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build
+      - run: ctest --test-dir build -j 4 --output-on-failure
+      - run: ./build/fla --storage storage.json --screenshot start.png && test -s start.png

@@ -1,0 +1,17 @@
+name: Debian 13
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/linux.yml
+    with:
+      image: debian:13
+      install: apt-get update && apt-get install -y git cmake ninja-build g++ qt6-base-dev qt6-svg-dev
