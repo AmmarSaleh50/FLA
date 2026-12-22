@@ -220,6 +220,9 @@ protected:
         QPainter painter(this);
         painter.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
         paintGrid(painter, rect(), 24 * m_scale);
+        painter.setPen(color::Caption());
+        painter.setFont(bodyFont(13));
+        painter.drawText(rect().adjusted(20, 0, -20, -14), Qt::AlignLeft | Qt::AlignBottom, T("HOMEHINT"));
         painter.translate(m_origin);
         painter.scale(m_scale, m_scale);
         paintTitle(painter);
@@ -327,10 +330,6 @@ private:
         painter.setFont(monoFont(28));
         painter.drawText(QRectF(Start.x() - StartRadius, Start.y() - StartRadius, 2 * StartRadius, 2 * StartRadius),
                          Qt::AlignCenter, moduleSymbol(ModuleId::Home));
-        painter.setPen(color::CaptionStrong());
-        painter.setFont(bodyFont(15));
-        painter.drawText(QRectF(52, Start.y() + StartRadius + 34, 270, 80), Qt::AlignLeft | Qt::TextWordWrap,
-                         T("HOMEHINT"));
     }
 
     void paintTransition(QPainter &painter, int index) const

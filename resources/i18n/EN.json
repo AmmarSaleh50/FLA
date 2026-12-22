@@ -19,7 +19,7 @@
 	"THEMEDARK": "Dark",
 	"BOOKTAB": "Book",
 	"HOME": "Home",
-	"HOMEHINT": "Click a state or press its letter.",
+	"HOMEHINT": "(Click a state or press its letter)",
 	"HOMEKEYS": "lrgac",
 	"HOMELANGUAGES": "Alphabets, words and sets of words",
 	"HOMEREGEXP": "Write, compare and convert expressions",
