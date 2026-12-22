@@ -1,6 +1,7 @@
 name: macOS
 on:
   push:
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
   schedule: # GitHub does not always have a free Mac after a push

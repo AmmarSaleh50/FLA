@@ -99,7 +99,7 @@ Svg and Test. The program contains no JavaScript and no JavaScript engine.
 |---|---|
 | [Linux](#linux) | Debian 13, Ubuntu 24.04 and 26.04, Fedora, Arch Linux |
 | [Windows](#windows) | Windows 11 with MinGW 13.1 |
-| [macOS](#macos) | macOS on Apple silicon with Apple Clang 21 and the Qt of Homebrew |
+| [macOS](#macos) | macOS 26 on Apple silicon with Apple Clang 21 and the Qt of Homebrew |
 
 ### Linux
 

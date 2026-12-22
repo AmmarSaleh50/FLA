@@ -1,6 +1,7 @@
 name: Debian 13
 on:
   push:
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
 permissions:
