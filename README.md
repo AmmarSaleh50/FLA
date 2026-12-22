@@ -14,6 +14,16 @@ The C and I of FLACI, compilers and interpreters, are not part of this program. 
 opens [Crafting Interpreters](https://craftinginterpreters.com/) by Robert Nystrom in the browser. The program
 asks before, until "Don't ask again" is checked (key `openWebsite` in the storage file).
 
+## Download
+
+The [latest release](https://github.com/AmmarSaleh50/FLA/releases/latest) has the program ready to use. Nothing has to be installed.
+
+- **Windows** 10 and 11: unpack `FLA-…-windows.zip` and start `bin\fla.exe`. The program is not signed, so Windows may show
+  "Windows protected your PC". Click *More info* and *Run anyway*.
+- **Linux** (64-bit x86, Ubuntu 24.04, Debian 13 or newer, Fedora, Arch Linux): unpack `FLA-…-linux-x86_64.tar.gz` and start
+  `bin/fla`.
+- **macOS**: there is no download yet, see [Build](#macos).
+
 ## Themes
 
 The brush in the header opens the choice of the theme. Each one has a dark and a light variant.
@@ -222,6 +232,12 @@ the first time.
 
 The checks are defined in `.github/workflows`, one file for each system. Debian, Ubuntu 26.04, Fedora and Arch Linux share the
 steps in `linux.yml`. When a command of this section changes, change it there too.
+
+### Release
+
+Set the version in `CMakeLists.txt`, describe the changes in `docs/releases/<version>.md` and push a tag such as `v1.0.0`.
+`.github/workflows/release.yml` builds the downloads, runs the tests, starts the Linux version on four distributions and
+creates a draft of the release. The draft becomes public with *Publish release* on GitHub.
 
 ### If something goes wrong
 

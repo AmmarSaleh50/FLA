@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(fla VERSION 1.0 LANGUAGES CXX)
+project(fla VERSION 1.0.0 LANGUAGES CXX)
 if(WIN32)
     enable_language(RC)
 endif()
@@ -38,6 +38,7 @@ if(WIN32) # the icon has its own target because windres fails on include directo
     target_sources(fla PRIVATE $<TARGET_OBJECTS:flaci_icon>)
 endif()
 target_link_libraries(fla PRIVATE flaci_app)
+target_compile_definitions(fla PRIVATE FLA_VERSION="${PROJECT_VERSION}")
 if(UNIX AND NOT APPLE)
     set_target_properties(fla PROPERTIES INSTALL_RPATH "$ORIGIN/../lib") # the installed Qt libraries
 endif()

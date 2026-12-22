@@ -15,7 +15,7 @@ int main(int argc, char **argv)
 {
     QApplication application(argc, argv);
     QApplication::setApplicationName(QStringLiteral("FLACI")); // same storage as the full program
-    QApplication::setApplicationVersion(QStringLiteral("1.0"));
+    QApplication::setApplicationVersion(QStringLiteral(FLA_VERSION));
 
     QCommandLineParser parser;
     parser.addHelpOption();

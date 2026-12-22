@@ -1,0 +1,125 @@
+# Builds the downloads. A tag such as v1.0.0 also creates a draft of the release.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          py -m pip install aqtinstall
+          py -m aqt install-qt windows desktop 6.8.3 win64_mingw -O C:\Qt
+          py -m aqt install-tool windows desktop tools_mingw1310 qt.tools.win64_mingw1310 -O C:\Qt
+          "C:\Qt\Tools\mingw1310_64\bin", "C:\Qt\6.8.3\mingw_64\bin" | Out-File -Append $env:GITHUB_PATH
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=C:/Qt/6.8.3/mingw_64" "-DCMAKE_CXX_COMPILER=g++"
+      - run: cmake --build build
+      - run: ctest --test-dir build -j 4 --output-on-failure
+        env:
+          QT_QPA_PLATFORM: offscreen
+      - name: Pack
+        run: |
+          $version = (Select-String -Path CMakeLists.txt -Pattern 'project\(fla VERSION ([\d.]+)').Matches[0].Groups[1].Value
+          cmake --install build --prefix "FLA-$version-windows"
+          Compress-Archive "FLA-$version-windows" "FLA-$version-windows.zip"
+      - name: Start the packed program without Qt in the path
+        run: |
+          Expand-Archive (Get-Item FLA-*-windows.zip) "try it"
+          $env:Path = "C:\Windows\System32;C:\Windows"
+          $program = Start-Process -PassThru -Wait (Get-Item "try it\*\bin\fla.exe") -ArgumentList '--storage', 'storage.json', '--screenshot', 'start.png'
+          if ($program.ExitCode -or -not (Test-Path start.png)) { throw "exit code $($program.ExitCode)" }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: FLA-*-windows.zip
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y git cmake ninja-build g++ pipx patchelf libgl-dev libegl1 libglib2.0-0 libdbus-1-3 \
+              libwayland-cursor0 libwayland-egl1 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 \
+              libxcb-shape0 libxcb-xkb1 libxkbcommon-x11-0
+      - run: pipx run --spec aqtinstall aqt install-qt linux desktop 6.8.3 linux_gcc_64 -O ~/Qt
+      - run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=$HOME/Qt/6.8.3/gcc_64
+      - run: cmake --build build
+      - run: ctest --test-dir build -j 4 --output-on-failure
+        env:
+          QT_QPA_PLATFORM: offscreen
+      - name: Pack
+        run: |
+          version=$(sed -n 's/^project(fla VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          directory=FLA-$version-linux-x86_64
+          cmake --install build --prefix $directory
+          # libraries that many systems do not have installed
+          for name in cursor icccm image keysyms render-util util; do
+              file=$(ls /usr/lib/x86_64-linux-gnu/libxcb-$name.so.? | head -1)
+              cp -L $file $directory/lib/
+              chmod u+w $directory/lib/$(basename $file)
+              patchelf --set-rpath '$ORIGIN' $directory/lib/$(basename $file)
+          done
+          find $directory -type f | sort
+          tar czf $directory.tar.gz $directory
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: FLA-*-linux-x86_64.tar.gz
+          if-no-files-found: error
+
+  try-linux:
+    name: Start on ${{ matrix.image }}
+    needs: linux
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: # a screen and libraries that every desktop has
+          - image: debian:13
+            install: apt-get update && apt-get install -y xvfb xauth libegl1 libopengl0 libfontconfig1 libdbus-1-3 libglib2.0-0 libxkbcommon-x11-0
+          - image: ubuntu:26.04
+            install: apt-get update && apt-get install -y xvfb xauth libegl1 libopengl0 libfontconfig1 libdbus-1-3 libglib2.0-0 libxkbcommon-x11-0
+          - image: fedora:latest
+            install: dnf install -y tar gzip findutils xorg-x11-server-Xvfb xauth mesa-libEGL libglvnd-opengl libglvnd-glx fontconfig dbus-libs glib2 libxkbcommon-x11
+          - image: archlinux:latest
+            install: pacman -Syu --noconfirm --needed xorg-server-xvfb xorg-xauth mesa libglvnd fontconfig dbus glib2 libxkbcommon-x11
+    steps:
+      - run: ${{ matrix.install }}
+        env:
+          DEBIAN_FRONTEND: noninteractive
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux
+      - run: |
+          tar xzf FLA-*.tar.gz
+          for file in FLA-*/bin/fla FLA-*/plugins/platforms/libqxcb.so; do ldd $file | grep "not found" || true; done
+          QT_QPA_PLATFORM=xcb xvfb-run -a ./FLA-*/bin/fla --storage storage.json --screenshot start.png
+          test -s start.png
+
+  draft:
+    needs: [windows, linux, try-linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: |
+          version=${GITHUB_REF_NAME#v}
+          ls FLA-$version-windows.zip FLA-$version-linux-x86_64.tar.gz
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "FLA $version" --notes-file "docs/releases/$version.md" FLA-$version-*
+        env:
+          GH_TOKEN: ${{ github.token }}
