@@ -1,4 +1,4 @@
-# FLA in C++
+# FLA
 
 **F**ormal **L**anguages and **A**utomata: a native C++23/Qt 6 port of the theory part of
 [FLACI](https://github.com/gitmh/FLACI), the learning environment by Michael Hielscher. Ported from commit `dd4a8ce`.
@@ -57,13 +57,7 @@ The same menu offers twelve icons for the program (the third one is the default)
 The window and the taskbar change at once, and the choice is kept under the key `appIcon`. The exe file and shortcuts to it
 keep the default icon.
 
-## Modules and branches
-
-| Branch | Content |
-|---|---|
-| `fla` (default) | This program: only the theory, only C++ |
-| [`cpp`](https://github.com/AmmarSaleh50/FLACI/tree/cpp) | The complete port of FLACI with the compiler module, which runs JavaScript |
-| [`main`](https://github.com/AmmarSaleh50/FLACI/tree/main) | The original web application, unchanged |
+## Modules
 
 | Module | What it does |
 |---|---|
@@ -74,13 +68,14 @@ keep the default icon.
 
 The user interface is available in English and German.
 
-The [comparison with the Electron version](https://github.com/AmmarSaleh50/FLACI/blob/cpp/benchmark/README.md) was
-measured with the complete port. FLA takes 42 MB on disk, the complete port 57 MB and the Electron version 286 MB.
+FLA began as a complete port of FLACI. The last version with the compiler module, which runs JavaScript, is in the history:
+[commit `0c56bbc`](https://github.com/AmmarSaleh50/FLA/tree/0c56bbc). The [comparison with the Electron version](https://github.com/AmmarSaleh50/FLA/blob/0c56bbc/benchmark/README.md)
+was measured with it. FLA takes 42 MB on disk, the complete port 57 MB and the Electron version 286 MB.
 
 ## Build
 
 Needs CMake 3.21, a compiler and standard library with C++23 (tried: GCC 13), and Qt 6.5 or later with the modules Core, Gui,
-Widgets, Svg, Network and Test. There is no JavaScript in this branch and no JavaScript engine in the program.
+Widgets, Svg, Network and Test. The program contains no JavaScript and no JavaScript engine.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=<path to Qt>
@@ -190,7 +185,7 @@ storage file. The server itself is not part of the published source code of FLAC
 (`fakeserver.h`). These functions have not been tested with a real account.
 
 The algorithms are compared with the original: the `.json` files in the test directories contain results of the original
-JavaScript, which the C++ tests have to reproduce. The scripts that recorded them are on the branch `cpp`. The user
+JavaScript, which the C++ tests have to reproduce. The scripts that recorded them are in [commit `0c56bbc`](https://github.com/AmmarSaleh50/FLA/tree/0c56bbc/tests). The user
 interface has Qt tests, and `tests/app` runs the whole program. With `FLACI_SCREENSHOTS=<directory>` most of them save
 pictures of the user interface.
 
