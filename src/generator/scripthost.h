@@ -2,6 +2,7 @@
 #pragma once
 #include "audio.h"
 #include "generator.h"
+#include "nativeparser.h"
 
 #include <QJSValue>
 #include <QObject>
@@ -21,6 +22,12 @@ public:
     Q_INVOKABLE QVariant atob(const QString &text) const;
     Q_INVOKABLE QObject *createContext(int width, int height) const;
     Q_INVOKABLE QString repaired(QString code) const; ///< works around an error of the JavaScript engine
+    Q_INVOKABLE QString prepared(const QString &code, bool usesScanner); ///< program as it is run
+    Q_INVOKABLE QString page() const;                        ///< the part of the prelude that is loaded on demand
+    // see fastruntime.cpp
+    Q_INVOKABLE QString fastRuntime() const;
+    Q_INVOKABLE QString firstCharacters(const QString &source) const;
+    Q_INVOKABLE QByteArray plan(int parser, const QString &text) const; ///< see NativeParser
     Q_INVOKABLE QString library(const QString &name) const; ///< text of a file in resources/js
     Q_INVOKABLE QObject *loadImage(const QString &address) const; ///< from a data URL, otherwise null
     // see resources/js/webaudio.js
@@ -47,6 +54,7 @@ public:
     const QString &copiedText() const { return m_copied; }
 
 private:
+    QList<NativeParser> m_parsers;
     QStringList m_alerts;
     AudioRecording m_audio;
     QList<ScriptFile> m_files;

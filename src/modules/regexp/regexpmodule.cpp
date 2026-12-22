@@ -6,6 +6,7 @@
 #include "core/storage.h"
 #include "gui/dialogs.h"
 #include "gui/module.h"
+#include "gui/richtext.h"
 #include "gui/theme.h"
 #include "railroad.h"
 
@@ -32,7 +33,6 @@ namespace {
 
 constexpr int ContentWidth = 970;
 constexpr int InputDelay = 500;
-const QString SmallCaption = QStringLiteral("font-size: 12px; color: rgba(0,0,0,0.54);");
 
 /// Syntax tree if the expression is valid and not empty.
 std::optional<RegexNode> tryParse(const QString &expression)
@@ -55,9 +55,11 @@ QLabel *richLabel(const QString &text = {})
     return label;
 }
 
-QScrollArea *scrollPage(QWidget *content)
+/// `content` should be empty: Qt calculates its size here, and widgets that are added to their final place are only
+/// styled once.
+QScrollArea *scrollPage(QWidget *content, QWidget *parent = nullptr)
 {
-    auto *area = new QScrollArea;
+    auto *area = new QScrollArea(parent);
     area->setFrameShape(QFrame::NoFrame);
     area->setWidgetResizable(true);
     area->setWidget(content);
@@ -67,7 +69,7 @@ QScrollArea *scrollPage(QWidget *content)
 /// Expression input with the lines of a sample text and the railroad diagram.
 class ExampleRow : public QWidget {
 public:
-    explicit ExampleRow(const QString &storageKey = {}) : m_storageKey(storageKey)
+    ExampleRow(const QString &storageKey, QWidget *parent) : QWidget(parent), m_storageKey(storageKey)
     {
         auto *layout = new QVBoxLayout(this);
         auto *row = new QHBoxLayout;
@@ -75,10 +77,10 @@ public:
         layout->addLayout(row);
         auto *left = new QVBoxLayout;
         m_caption = new QLabel;
-        m_caption->setStyleSheet(SmallCaption);
+        m_caption->setProperty("caption", true);
         m_input = new QLineEdit;
         m_error = new QLabel;
-        m_error->setStyleSheet(QStringLiteral("color: red; font-size: 12px;"));
+        m_error->setProperty("error", true);
         left->addWidget(m_caption);
         left->addWidget(m_input);
         left->addWidget(m_error);
@@ -86,14 +88,14 @@ public:
         row->addLayout(left, 1);
         auto *right = new QVBoxLayout;
         m_wordsCaption = new QLabel;
-        m_wordsCaption->setStyleSheet(SmallCaption);
-        m_words = richLabel();
+        m_wordsCaption->setProperty("caption", true);
+        m_words = new RichText;
         right->addWidget(m_wordsCaption);
         right->addWidget(m_words);
         right->addStretch();
         row->addLayout(right, 1);
         m_diagramCaption = new QLabel;
-        m_diagramCaption->setStyleSheet(SmallCaption);
+        m_diagramCaption->setProperty("caption", true);
         layout->addWidget(m_diagramCaption);
         m_diagram = new RailroadDiagram;
         layout->addWidget(m_diagram);
@@ -142,7 +144,8 @@ private:
 
     QString m_storageKey;
     QString m_sample;
-    QLabel *m_caption, *m_error, *m_wordsCaption, *m_words, *m_diagramCaption;
+    QLabel *m_caption, *m_error, *m_wordsCaption, *m_diagramCaption;
+    RichText *m_words;
     QLineEdit *m_input;
     RailroadDiagram *m_diagram;
     QTimer m_timer;
@@ -150,7 +153,8 @@ private:
 
 class DefinitionPage : public QWidget {
 public:
-    DefinitionPage()
+    /// Fills the page, which should be in its final place. The parts that are not visible at first follow.
+    void fill()
     {
         auto *outer = new QHBoxLayout(this);
         auto *column = new QWidget;
@@ -159,6 +163,7 @@ public:
         outer->addStretch(0);
         auto *layout = new QVBoxLayout(column);
         layout->setSpacing(14);
+        layout->addStretch();
         addText(layout, "DEFREGEXP", true);
         addText(layout, "INTRODUCTION", false);
         const char *explanations[] = {"DEFSINGLECHARS", "DEFALTERNATIVE", "DEFOPTIONAL",
@@ -166,17 +171,25 @@ public:
         for (int i = 0; i < 6; ++i) {
             addText(layout, explanations[i], true);
             addText(layout, QStringLiteral("EXAMPLES.TEXT%1").arg(i + 1), false);
-            addRow(layout, new ExampleRow, QStringLiteral("EXAMPLES.EXPRESSION%1").arg(i + 1),
+            addRow(layout, QString(), QStringLiteral("EXAMPLES.EXPRESSION%1").arg(i + 1),
                    QStringLiteral("EXAMPLES.SAMPLETEXT%1").arg(i + 1));
         }
         addText(layout, "DEFSPECIALCHARS", true);
         for (int i = 1; i <= 4; ++i) {
             addText(layout, QStringLiteral("EXAMPLES.TASK%1").arg(i), false);
-            addRow(layout, new ExampleRow(QStringLiteral("RegExpTask%1").arg(i)), QString(),
+            addRow(layout, QStringLiteral("RegExpTask%1").arg(i), QString(),
                    QStringLiteral("EXAMPLES.SAMPLETASK%1").arg(i));
         }
-        layout->addStretch();
-        retranslate();
+        for (int i = 0; i < VisibleParts && !m_parts.isEmpty(); ++i)
+            m_parts.takeFirst()();
+        connect(&m_timer, &QTimer::timeout, this, [this] {
+            if (m_parts.isEmpty())
+                m_timer.stop();
+            else
+                m_parts.takeFirst()();
+        });
+        if (isVisible())
+            m_timer.start(0);
     }
 
     void retranslate()
@@ -190,21 +203,44 @@ private:
 
     void addText(QVBoxLayout *layout, const QString &name, bool card)
     {
-        QLabel *label = richLabel();
-        if (card)
-            label->setStyleSheet(QStringLiteral("background: white; padding: 16px 20px; border: 1px solid #ddd;"));
-        layout->addWidget(label);
-        m_updates.append([label, name] { label->setText(T(key(name))); });
-    }
-    void addText(QVBoxLayout *layout, const char *name, bool card) { addText(layout, QString::fromLatin1(name), card); }
-    void addRow(QVBoxLayout *layout, ExampleRow *row, const QString &expression, const QString &sample)
-    {
-        layout->addWidget(row);
-        m_updates.append([row, expression, sample] {
-            row->setTexts(expression.isEmpty() ? QString() : T(key(expression)), T(key(sample)));
+        m_parts.append([this, layout, name, card] {
+            auto *label = new RichText(card, layout->parentWidget());
+            add(layout, label, [label, name] { label->setText(T(key(name))); });
         });
     }
+    void addText(QVBoxLayout *layout, const char *name, bool card) { addText(layout, QString::fromLatin1(name), card); }
+    void addRow(QVBoxLayout *layout, const QString &storageKey, const QString &expression, const QString &sample)
+    {
+        m_parts.append([this, layout, storageKey, expression, sample] {
+            auto *row = new ExampleRow(storageKey, layout->parentWidget());
+            add(layout, row, [row, expression, sample] {
+                row->setTexts(expression.isEmpty() ? QString() : T(key(expression)), T(key(sample)));
+            });
+        });
+    }
+    void add(QVBoxLayout *layout, QWidget *widget, const std::function<void()> &update)
+    {
+        layout->insertWidget(layout->count() - 1, widget); // before the stretch
+        update();
+        m_updates.append(update);
+    }
 
+    // Nothing is created while another page is shown.
+    void showEvent(QShowEvent *event) override
+    {
+        if (!m_parts.isEmpty())
+            m_timer.start(0);
+        QWidget::showEvent(event);
+    }
+    void hideEvent(QHideEvent *event) override
+    {
+        m_timer.stop();
+        QWidget::hideEvent(event);
+    }
+
+    QTimer m_timer;
+    static constexpr int VisibleParts = 7; ///< fill the window in its usual size
+    QList<std::function<void()>> m_parts; ///< create the widgets that are still missing
     QList<std::function<void()>> m_updates;
 };
 
@@ -235,7 +271,7 @@ private:
 
 class ExperimentPage : public QWidget {
 public:
-    ExperimentPage()
+    explicit ExperimentPage(QWidget *parent) : QWidget(parent)
     {
         Storage &storage = Storage::instance();
         auto *outer = new QHBoxLayout(this);
@@ -243,6 +279,7 @@ public:
         outer->setSpacing(0);
 
         auto *content = new QWidget;
+        outer->addWidget(scrollPage(content, this), 1);
         auto *layout = new QVBoxLayout(content);
         layout->setContentsMargins(20, 20, 20, 20);
         auto *row = new QHBoxLayout;
@@ -285,7 +322,7 @@ public:
         row->addLayout(right, 1);
         auto *wordsHead = new QHBoxLayout;
         m_wordsCaption = new QLabel;
-        m_wordsCaption->setStyleSheet(SmallCaption);
+        m_wordsCaption->setProperty("caption", true);
         wordsHead->addWidget(m_wordsCaption, 1);
         m_random = textButton(QString());
         m_random->setObjectName(QStringLiteral("randomWords"));
@@ -310,7 +347,6 @@ public:
         layout->addSpacing(12);
         layout->addLayout(buttons);
         layout->addStretch();
-        outer->addWidget(scrollPage(content), 1);
 
         m_reference = richLabel();
         m_reference->setAlignment(Qt::AlignTop);
@@ -391,7 +427,7 @@ private:
     static QLabel *caption(QVBoxLayout *layout)
     {
         auto *label = new QLabel;
-        label->setStyleSheet(SmallCaption);
+        label->setProperty("caption", true);
         layout->addWidget(label);
         return label;
     }
@@ -526,29 +562,49 @@ public:
     {
         auto *layout = new QVBoxLayout(this);
         layout->setContentsMargins(0, 0, 0, 0);
-        m_tabs = new QTabWidget;
+        m_tabs = new QTabWidget(this);
         layout->addWidget(m_tabs);
         m_definition = new DefinitionPage;
-        m_experiment = new ExperimentPage;
         m_tabs->addTab(scrollPage(m_definition), QString());
-        m_tabs->addTab(m_experiment, QString());
+        m_definition->fill();
+        m_experimentTab = new QWidget;
+        (new QVBoxLayout(m_experimentTab))->setContentsMargins(0, 0, 0, 0);
+        m_tabs->addTab(m_experimentTab, QString());
         updateTitles();
+        connect(m_tabs, &QTabWidget::currentChanged, this, [this](int index) {
+            if (index == 1)
+                experiment();
+        });
     }
     void retranslate() override
     {
         updateTitles();
         m_definition->retranslate();
-        m_experiment->retranslate();
+        if (m_experiment)
+            m_experiment->retranslate();
     }
     /// Other modules pass the expression itself.
     void openItem(const QString &expression) override
     {
         m_tabs->setCurrentIndex(1);
-        m_experiment->setExpression(expression);
+        experiment()->setExpression(expression);
     }
-    void saveAll() override { m_experiment->saveNow(); }
+    void saveAll() override
+    {
+        if (m_experiment)
+            m_experiment->saveNow();
+    }
 
 private:
+    /// Is created when it is needed for the first time.
+    ExperimentPage *experiment()
+    {
+        if (!m_experiment) {
+            m_experiment = new ExperimentPage(m_experimentTab);
+            m_experimentTab->layout()->addWidget(m_experiment);
+        }
+        return m_experiment;
+    }
     void updateTitles()
     {
         m_tabs->setTabText(0, T("REGEXPEDIT.DEFINITION"));
@@ -557,7 +613,8 @@ private:
 
     QTabWidget *m_tabs;
     DefinitionPage *m_definition;
-    ExperimentPage *m_experiment;
+    QWidget *m_experimentTab;
+    ExperimentPage *m_experiment = nullptr;
 };
 
 } // namespace

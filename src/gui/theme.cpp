@@ -53,6 +53,9 @@ private:
 
 const char *StyleSheet = R"(
 QWidget { font-family: "Roboto", "Segoe UI", sans-serif; font-size: 14px; color: #212121; }
+QLabel[caption="true"] { font-size: 12px; color: rgba(0,0,0,0.54); }
+QLabel[error="true"] { font-size: 12px; color: red; }
+QLabel[card="true"] { background: white; padding: 16px 20px; border: 1px solid #ddd; }
 QToolTip { background: #616161; color: white; border: none; padding: 4px 8px; }
 QToolButton { background: transparent; border: none; border-radius: 4px; padding: 5px; }
 QToolButton:hover { background: rgba(0,0,0,0.08); }

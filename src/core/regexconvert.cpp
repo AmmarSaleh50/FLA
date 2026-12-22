@@ -21,20 +21,20 @@ const lr::Tables &tables()
 const QList<lr::LexerRule> &lexer()
 {
     static const QList<lr::LexerRule> rules{
-        {lr::anchored(QStringLiteral(R"(\\[^\\])")), 21},   // escaped character
-        {lr::anchored(QStringLiteral(R"(\.)")), 22},
-        {lr::anchored(QStringLiteral(R"(-)")), 20},
-        {lr::anchored(QStringLiteral(R"(\+)")), 11},
-        {lr::anchored(QStringLiteral(R"(\*)")), 10},
-        {lr::anchored(QStringLiteral(R"(\|)")), 6},
-        {lr::anchored(QStringLiteral(R"(\?)")), 12},
-        {lr::anchored(QStringLiteral(R"(\])")), 16},
-        {lr::anchored(QStringLiteral(R"(\[)")), 14},
-        {lr::anchored(QStringLiteral(R"(\))")), 18},
-        {lr::anchored(QStringLiteral(R"(\()")), 17},
-        {lr::anchored(QStringLiteral(R"(\{\d+,\d+\})")), 13},
-        {lr::anchored(QStringLiteral(R"([^\n])")), 19},
-        {lr::anchored(QStringLiteral("$")), 5},
+        {R"(\\[^\\])", 21},   // escaped character
+        {R"(\.)", 22},
+        {R"(-)", 20},
+        {R"(\+)", 11},
+        {R"(\*)", 10},
+        {R"(\|)", 6},
+        {R"(\?)", 12},
+        {R"(\])", 16},
+        {R"(\[)", 14},
+        {R"(\))", 18},
+        {R"(\()", 17},
+        {R"(\{\d+,\d+\})", 13},
+        {R"([^\n])", 19},
+        {"$", 5},
     };
     return rules;
 }

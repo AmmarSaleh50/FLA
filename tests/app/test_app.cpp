@@ -5,6 +5,7 @@
 #include "core/regexconvert.h"
 #include "core/storage.h"
 #include "gui/theme.h"
+#include "gui/richtext.h"
 
 #include <QAbstractButton>
 #include <QApplication>
@@ -185,6 +186,8 @@ private:
         static const QRegularExpression key(QStringLiteral("^[A-Z0-9]+(\\.[A-Z0-9]+)+$"));
         for (const QLabel *label : widget.findChildren<QLabel *>())
             QVERIFY2(!key.match(label->text()).hasMatch(), qPrintable(label->text()));
+        for (const RichText *text : widget.findChildren<RichText *>())
+            QVERIFY2(!key.match(text->text()).hasMatch(), qPrintable(text->text()));
         for (const QAbstractButton *button : widget.findChildren<QAbstractButton *>()) {
             QVERIFY2(!key.match(button->text()).hasMatch(), qPrintable(button->text()));
             QVERIFY2(!key.match(button->toolTip()).hasMatch(), qPrintable(button->toolTip()));

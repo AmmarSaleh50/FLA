@@ -2,6 +2,7 @@
 #include "core/i18n.h"
 #include "core/storage.h"
 #include "gui/module.h"
+#include "gui/richtext.h"
 #include "gui/theme.h"
 #include "tokenflow.h"
 #include "words.h"
@@ -74,13 +75,9 @@ public:
         body->setSpacing(16);
         setWidget(content);
     }
-    QLabel *addText(bool card)
+    RichText *addText(bool card)
     {
-        auto *label = new QLabel;
-        label->setTextFormat(Qt::RichText);
-        label->setWordWrap(true);
-        if (card)
-            label->setStyleSheet(QStringLiteral("background: white; padding: 16px 20px; border: 1px solid #ddd;"));
+        auto *label = new RichText(card);
         body->addWidget(label);
         return label;
     }
@@ -116,6 +113,7 @@ public:
         m_tabs->setTabText(3, T("LANGUAGES.LANGUAGE"));
         for (const auto &[label, key] : std::as_const(m_labels))
             label->setText(T(key));
+        m_userCaption->setText(T("LANGUAGES.ALHABETCHARS"));
         for (const auto &[button, key] : std::as_const(m_buttons))
             button->setText(T(key));
         updateAlphabetChoices();
@@ -178,7 +176,6 @@ private:
         m_alphabetGroup->button(m_selected)->setChecked(true);
         m_userCaption = new QLabel;
         m_userCaption->setStyleSheet(QStringLiteral("font-size: 12px; color: rgba(0,0,0,0.54); margin-left: 35px;"));
-        m_labels.append({m_userCaption, QStringLiteral("LANGUAGES.ALHABETCHARS")});
         page->body->addWidget(m_userCaption);
         m_userInput = new QLineEdit(m_userAlphabet.join(QStringLiteral(", ")));
         m_userInput->setObjectName(QStringLiteral("userAlphabet"));
@@ -568,7 +565,7 @@ private:
     }
 
     QTabWidget *m_tabs;
-    QList<std::pair<QLabel *, QString>> m_labels;
+    QList<std::pair<RichText *, QString>> m_labels;
     QList<std::pair<QPushButton *, QString>> m_buttons;
 
     QButtonGroup *m_alphabetGroup;

@@ -1,11 +1,14 @@
 // Compares the generators with recorded results of the original (generate_fixtures.js) and tests ScriptRunner.
+#include "core/scanner.h"
 #include "generator/generator.h"
 
 #include <QElapsedTimer>
 #include <QFile>
 #include <QImage>
 #include <QJsonArray>
+#include <QJSEngine>
 #include <QJsonDocument>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTcpServer>
@@ -117,6 +120,124 @@ private slots:
             QVERIFY2(deviation.isEmpty(), label + deviation.toUtf8());
         }
         qInfo("%d LALR definitions and %d parses identical", generated, runs);
+    }
+
+    /// Programs run with a faster parser than the one of Jison they contain. Changing a comment of the latter keeps it.
+    void fastRuntimeMatchesJison()
+    {
+        QRandomGenerator random(1);
+        const auto below = [&random](qsizetype limit) { return qsizetype(random.bounded(quint32(limit))); };
+        int parses = 0, accepted = 0;
+        for (qsizetype i = 0; i < m_cases.size(); ++i) {
+            const QJsonObject test = m_cases[i].toObject();
+            const QJsonArray known = test["inputs"].toArray();
+            if (!test["error"].toString().isEmpty() || known.isEmpty())
+                continue;
+            QJsonArray inputs = known;
+            for (int n = 0; n < 30; ++n) { // mixtures of the known ones
+                QString text;
+                for (qsizetype parts = 1 + below(6); parts > 0; --parts) {
+                    const QString part = known[below(known.size())].toString().left(300);
+                    const qsizetype from = below(3) ? 0 : below(part.size() + 1);
+                    text += part.mid(from, below(3) ? -1 : below(part.size() + 1));
+                    text += QStringList({"", "", " ", "\n", QString(QChar(0x20ac))}).at(below(5));
+                }
+                inputs.append(text);
+            }
+            const QString code = generateLALR(test["definition"].toObject()).code;
+            QString original = code;
+            original.remove("//print('RECOVER!!');");
+            QVERIFY(original != code);
+            const QString tail = "\nreturn JSON.stringify(JSON.parse(input).map(function (text) {"
+                                 "try { return [parser.parse(text)]; }"
+                                 "catch (e) { return e instanceof TypeError || e instanceof RangeError ? e.name : '' + e; } }));";
+            const auto run = [&](const QString &program) {
+                try {
+                    return ScriptRunner().run(program, QJsonDocument(inputs).toJson());
+                } catch (const Error &error) {
+                    return error.text;
+                }
+            };
+            const QString expected = run(original + tail);
+            const QByteArray label = "case " + QByteArray::number(i) + ' ';
+            const QString native = run(code + tail);
+            QVERIFY2(native == expected, label + difference(native, expected).toUtf8());
+            const QString script = run(code + "\n// uses the lexer" + tail); // no part of it is calculated in C++
+            QVERIFY2(script == expected, label + "script " + difference(script, expected).toUtf8());
+            parses += int(inputs.size());
+            accepted += int(expected.count(QLatin1String("[")));
+        }
+        qInfo("%d parses, %d accepted", parses, accepted);
+        QVERIFY(accepted > 1000);
+    }
+
+    void scannerRulesMatchJavaScript()
+    {
+        QRandomGenerator random(2);
+        const auto one = [&random](const QStringList &list) { return list.at(qsizetype(random.bounded(quint32(list.size())))); };
+        const std::function<QString(int)> expression = [&](int depth) -> QString {
+            static const QStringList atoms = {"a", "b", "c", "ab", ".", "\\d", "\\w", "\\s", "\\S", "\\W", "[ab]", "[^a]", "[a-c1]", "[^\\s\\d]",
+                                              "\\n", "\\.", "\\u0061", "\\x62", "[\\]\\-x]", "$"};
+            static const QStringList counts = {"", "", "", "*", "+", "?", "*?", "+?", "??", "{2}", "{1,2}", "{0,2}?", "{1,}"};
+            QString result;
+            for (int parts = 1 + random.bounded(3); parts > 0; --parts) {
+                const QString atom = depth == 0 || random.bounded(3) ? one(atoms)
+                    : one({"(", "(?:"}) + expression(depth - 1) + (random.bounded(2) ? "|" + expression(depth - 1) : "") + ")";
+                result += atom + (atom == "$" ? "" : one(counts));
+            }
+            return result;
+        };
+        QJSEngine engine;
+        QJSValue match = engine.evaluate("(function (source, text) { var m = new RegExp('^(?:' + source + ')').exec(text);"
+                                         "return m ? m[0].length : -1; })");
+        int compiled = 0, matches = 0;
+        for (int i = 0; i < 6000; ++i) {
+            const QString source = expression(2);
+            const std::optional<ScannerRule> rule = ScannerRule::compile(source);
+            if (!rule)
+                continue;
+            ++compiled;
+            for (int n = 0; n < 6; ++n) {
+                QString text;
+                for (int length = random.bounded(9); length > 0; --length)
+                    text += one({"a", "a", "b", "c", "1", " ", "\n", ".", "x", "]", "-", QString(QChar(0xe4)), QString(QChar(0x2028))});
+                const int expected = match.call({source, text}).toInt();
+                const QByteArray label = (source + " on " + text).toUtf8();
+                const qsizetype actual = rule->match(text, 0);
+                if (actual == -2)
+                    continue;
+                QVERIFY2(actual == expected, label + ": " + QByteArray::number(actual) + " instead of " + QByteArray::number(expected));
+                QVERIFY2(expected < 0 || text.isEmpty() || text[0].unicode() > 127 || rule->first()[text[0].unicode()], label);
+                matches += expected > 0;
+            }
+        }
+        qInfo("%d expressions, %d matches", compiled, matches);
+        QVERIFY(compiled > 3000 && matches > 3000);
+    }
+
+    void longInput()
+    {
+        const QJsonObject definition = json(
+            "{'lex':{'rules':[{'expression':'[0-9]+','name':'n'},{'expression':'[+]','name':'+'}]},"
+            "'bnf':[{'name':'E','rhs':[[[{'name':'E','type':'nt'},{'name':'+','type':'t'},{'name':'n','type':'t'}],"
+            "'$$ = $1 + Number($3);'],[[{'name':'n','type':'t'}],'$$ = Number($1);']]}]}");
+        ScriptRunner runner;
+        const QString code = generateLALR(definition).code;
+        QCOMPARE(runner.parse(code, QStringList(20000, "2").join('+')), "40000");
+        // a parser that is used while another one is running
+        QCOMPARE(runner.run(code + "return parser.parse('1+' + parser.parse('2+3')) + parser.parse('4');"), "10");
+        // the program changes the scanner
+        QCOMPARE(runner.run(code + "parser.lexer.rules[0] = /^([0-9])/; return parser.parse('1+2');"), "3");
+    }
+
+    void preparedEnginesAreIsolated()
+    {
+        for (int i = 0; i < 3; ++i) {
+            ScriptRunner runner;
+            QCOMPARE(runner.run("var before = [typeof mark, [].mark, typeof Object.prototype.mark, typeof $.mark].join();"
+                                "mark = 1; Array.prototype.mark = 2; Object.prototype.mark = 3; $.mark = 4; JSON.parse = null; return before;"),
+                     "undefined,,undefined,undefined");
+        }
     }
 
     void ll1MatchesOriginal()

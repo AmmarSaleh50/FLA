@@ -568,12 +568,13 @@ private:
         for (auto it = values.cbegin(); it != values.cend(); ++it)
             dialog.findChild<QLineEdit *>(it.key())->setText(it.value());
     }
-    /// Handles the next dialog with this name.
+    /// Handles the next dialog with this name. Not while it waits for the server (wait cursor): its event loop could not end
+    /// before `action` does.
     static void whenOpen(const QString &name, const std::function<void(QDialog &)> &action, int attempts = 200)
     {
         QTimer::singleShot(20, qApp, [=] {
             auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
-            if (dialog && dialog->objectName() == name)
+            if (dialog && dialog->objectName() == name && !QApplication::overrideCursor())
                 action(*dialog);
             else if (attempts > 0)
                 whenOpen(name, action, attempts - 1);

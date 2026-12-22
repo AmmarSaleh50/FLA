@@ -1,6 +1,6 @@
 # FLACI in C++
 
-A native C++20/Qt 6 port of [FLACI](https://github.com/gitmh/FLACI) (**F**ormal **L**anguages, **A**utomata,
+A native C++23/Qt 6 port of [FLACI](https://github.com/gitmh/FLACI) (**F**ormal **L**anguages, **A**utomata,
 **C**ompilers and **I**nterpreters), the learning environment by Michael Hielscher. Ported from commit `dd4a8ce`.
 
 | Module | What it does |
@@ -13,9 +13,21 @@ A native C++20/Qt 6 port of [FLACI](https://github.com/gitmh/FLACI) (**F**ormal 
 
 The user interface is available in English and German.
 
+## Compared with the Electron version
+
+| Measured on one Windows 11 notebook | C++ | Electron |
+|---|---|---|
+| Start until the first page is visible | 612 ms | 892 ms |
+| Open a module for the first time | 11–35 ms | 37–89 ms |
+| Memory on the first page (private working set) | 39 MB | 101 MB |
+| Size on disk | 57 MB | 286 MB |
+
+Running generated compilers is still faster in Electron (5000 terms: 9 ms, C++ 19 ms). [All results](benchmark/README.md) and
+[how the slowest parts became 10 times faster](benchmark/SPEED.md).
+
 ## Build
 
-Needs CMake 3.21, a C++20 compiler and Qt 6.5 or later with the modules Core, Gui, Widgets, Svg, Qml, Network and Test.
+Needs CMake 3.21, a C++23 compiler and Qt 6.5 or later with the modules Core, Gui, Widgets, Svg, Qml, Network and Test.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=<path to Qt>
@@ -62,7 +74,7 @@ storage file. The server itself is not part of the published source code of FLAC
 | `src/modules/*` | One directory per module; `vcc` is the compiler editor used by `compilers` |
 | `src/app` | Main window |
 | `tests` | See below |
-| `benchmark` | Comparison of speed and memory with the Electron version |
+| `benchmark` | Comparison of speed and memory with the Electron version, and [report about the optimisations](benchmark/SPEED.md) |
 
 ## Tests
 

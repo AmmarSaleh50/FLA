@@ -5,9 +5,11 @@
 #include "core/regexconvert.h"
 #include "core/storage.h"
 #include "gui/module.h"
+#include "gui/richtext.h"
 #include "gui/theme.h"
 #include "modules/regexp/regexsyntax.h"
 
+#include <QEnterEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
@@ -60,6 +62,39 @@ private slots:
     {
         for (const char *expression : {"(a", "a)", "[a", "*a", "a{3,1}", "a**", "\\", "(?<a", "[z-a]"})
             QVERIFY_EXCEPTION_THROWN(parseRegex(QString::fromLatin1(expression)), Error);
+    }
+
+    /// The texts and examples below the visible area are created after the page is shown.
+    void definitionPage()
+    {
+        Storage::instance().setValue(QStringLiteral("regExpEditInput"), QStringLiteral("(a|b)+"));
+        const std::unique_ptr<Module> module(createRegExpModule(nullptr));
+        module->resize(1200, 800);
+        module->show();
+        module->saveAll(); // the second page does not exist yet and must not overwrite anything
+        QCOMPARE(Storage::instance().value(QStringLiteral("regExpEditInput")), QStringLiteral("(a|b)+"));
+        for (int i = 0; i < 100; ++i) // one part each time
+            QCoreApplication::processEvents();
+        QCOMPARE(module->findChildren<QLineEdit *>().size(), 10); // examples and tasks
+        const auto texts = module->findChildren<RichText *>();
+        QVERIFY(texts.size() > 20);
+        for (RichText *text : texts)
+            QVERIFY(text->height() >= text->heightForWidth(text->width()) || !text->isVisible());
+        // text can be selected
+        RichText *text = texts.constFirst();
+        const int height = text->height();
+        QVERIFY(!text->findChild<QLabel *>());
+        QEnterEvent enter({5, 5}, {5, 5}, {5, 5});
+        QCoreApplication::sendEvent(text, &enter);
+        QVERIFY(text->findChild<QLabel *>());
+        QCOMPARE(text->findChild<QLabel *>()->text(), text->text());
+        QCOMPARE(text->height(), height);
+        I18n::instance().setLanguage(QStringLiteral("DE"));
+        const QString before = text->text();
+        module->retranslate();
+        QVERIFY(text->text() != before);
+        QCOMPARE(text->findChild<QLabel *>()->text(), text->text());
+        I18n::instance().setLanguage(QStringLiteral("EN"));
     }
 
     void experimentPage()

@@ -5,9 +5,11 @@
 
 #include <QCryptographicHash>
 #include <QEventLoop>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJSEngine>
+#include <QMutex>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QPainter>
@@ -19,23 +21,11 @@
 
 namespace flaci::generator {
 
-const char *const ScriptPrelude = R"JS(
-(function (host, global) {
+/// Document, jQuery and the libraries of the web page. Most programs do not need them, so this is loaded on first use.
+static const char *const PagePrelude = R"JS(
+(function (host, global, shared) {
     'use strict';
-    var timers = [], timerId = 0, now = 0, audio = null;
-
-    function define(name, value) {
-        Object.defineProperty(global, name, {value: value, writable: true, configurable: true, enumerable: false});
-    }
-    function text(parts) {
-        return Array.prototype.map.call(parts, function (part) {
-            return typeof part === 'object' && part !== null ? JSON.stringify(part) : String(part);
-        }).join(' ');
-    }
-    function checked(result) {
-        if (result === undefined) throw new Error('InvalidCharacterError');
-        return result;
-    }
+    var define = shared.define, text = shared.text, lazily = shared.lazily;
 
     // --- document ---
     var dom = (0, eval)(host.library('dom'))(global,
@@ -261,13 +251,9 @@ const char *const ScriptPrelude = R"JS(
         };
     };
 
-    define('window', global);
-    define('self', global);
     define('document', document);
     for (var name in dom.classes) define(name, dom.classes[name]);
     define('Image', dom.Image);
-    define('navigator', {userAgent: 'FLACI', language: 'de', languages: ['de', 'en'], platform: ''});
-    define('location', {href: 'https://flaci.com/', protocol: 'https:', host: 'flaci.com', search: '', hash: ''});
     define('getComputedStyle', function (element) { return element.style; });
     define('ImageData', function ImageData(data, width, height) {
         if (typeof data === 'number') { height = width; width = data; data = new ArrayBuffer(4 * width * height); }
@@ -278,39 +264,6 @@ const char *const ScriptPrelude = R"JS(
     define('$', $);
     define('jQuery', $);
     define('Jison', Jison);
-    define('md5', function (value) { return host.md5(String(value)); });
-    define('MD5', global.md5);
-    define('alert', function (message) { host.alert(String(message)); });
-    define('btoa', function (value) { return checked(host.btoa(String(value))); });
-    define('atob', function (value) { return checked(host.atob(String(value))); });
-    var print = function () { host.log(text(arguments)); };
-    define('console', {log: print, info: print, warn: print, error: print, debug: print});
-
-    // Timers run in order of their delay after the script has returned.
-    define('setTimeout', function (callback, delay) {
-        timers.push({id: ++timerId, time: now + Math.max(0, Number(delay) || 0), callback: callback,
-                     parameters: Array.prototype.slice.call(arguments, 2)});
-        return timerId;
-    });
-    define('clearTimeout', function (id) { timers = timers.filter(function (t) { return t.id !== id; }); });
-    define('setInterval', function () { return ++timerId; });
-    define('clearInterval', function () {});
-
-    // Libraries of the original page are loaded when they are used for the first time.
-    function lazily(names, load) {
-        names.forEach(function (name) {
-            Object.defineProperty(global, name, {
-                configurable: true, enumerable: false,
-                get: function () {
-                    names.forEach(function (other) { define(other, undefined); });
-                    var values = load();
-                    names.forEach(function (other) { if (values && values[other] !== undefined) define(other, values[other]); });
-                    return global[name];
-                },
-                set: function (value) { define(name, value); }
-            });
-        });
-    }
     function library(file, names, around) {
         lazily(names, around ? function () { return around(load); } : load);
         function load() {
@@ -341,8 +294,8 @@ const char *const ScriptPrelude = R"JS(
         return media();
     });
     function media() {
-        if (!audio) audio = (0, eval)(host.library('webaudio'))(host, function () { return now / 1000; });
-        return audio;
+        if (!shared.audio) shared.audio = (0, eval)(host.library('webaudio'))(host, function () { return shared.now / 1000; });
+        return shared.audio;
     }
 
     // --- network ---
@@ -399,21 +352,95 @@ const char *const ScriptPrelude = R"JS(
         if (options.onrendered) options.onrendered(canvas);
         return Promise.resolve(canvas);
     });
+})
+)JS";
+
+const char *const ScriptPrelude = R"JS(
+(function (host, global) {
+    'use strict';
+    var timers = [], timerId = 0;
+
+    function define(name, value) {
+        Object.defineProperty(global, name, {value: value, writable: true, configurable: true, enumerable: false});
+    }
+    function text(parts) {
+        return Array.prototype.map.call(parts, function (part) {
+            return typeof part === 'object' && part !== null ? JSON.stringify(part) : String(part);
+        }).join(' ');
+    }
+    function checked(result) {
+        if (result === undefined) throw new Error('InvalidCharacterError');
+        return result;
+    }
+
+    define('window', global);
+    define('self', global);
+    define('navigator', {userAgent: 'FLACI', language: 'de', languages: ['de', 'en'], platform: ''});
+    define('location', {href: 'https://flaci.com/', protocol: 'https:', host: 'flaci.com', search: '', hash: ''});
+    define('md5', function (value) { return host.md5(String(value)); });
+    define('MD5', global.md5);
+    define('alert', function (message) { host.alert(String(message)); });
+    define('btoa', function (value) { return checked(host.btoa(String(value))); });
+    define('atob', function (value) { return checked(host.atob(String(value))); });
+    var print = function () { host.log(text(arguments)); };
+    define('console', {log: print, info: print, warn: print, error: print, debug: print});
+
+    var shared = {define: define, text: text, lazily: lazily, now: 0, audio: null};
+
+    // Timers run in order of their delay after the script has returned.
+    define('setTimeout', function (callback, delay) {
+        timers.push({id: ++timerId, time: shared.now + Math.max(0, Number(delay) || 0), callback: callback,
+                     parameters: Array.prototype.slice.call(arguments, 2)});
+        return timerId;
+    });
+    define('clearTimeout', function (id) { timers = timers.filter(function (t) { return t.id !== id; }); });
+    define('setInterval', function () { return ++timerId; });
+    define('clearInterval', function () {});
+
+    // Values are calculated when they are used for the first time.
+    function lazily(names, load) {
+        var assigned = {};
+        names.forEach(function (name) {
+            Object.defineProperty(global, name, {
+                configurable: true, enumerable: false,
+                get: function () {
+                    var open = names.filter(function (other) { return !assigned[other]; }), values;
+                    open.forEach(function (other) { define(other, undefined); });
+                    values = load(assigned);
+                    open.forEach(function (other) { if (values && values[other] !== undefined) define(other, values[other]); });
+                    return global[name];
+                },
+                set: function (value) { assigned[name] = true; define(name, value); }
+            });
+        });
+    }
+    lazily(['document', '$', 'jQuery', 'Jison', 'Event', 'CustomEvent', 'MouseEvent', 'Node', 'Element', 'SVGElement',
+            'HTMLElement', 'Document', 'HTMLDocument', 'NodeList', 'DOMParser', 'XMLSerializer', 'Image', 'ImageData',
+            'getComputedStyle', 'd3', 'jsPDF', 'Instrument', 'parseABCFile', 'musicaljs', 'Synth', 'AudioSynth',
+            'AudioSynthInstrument', 'Pablo', 'moment', 'AudioContext', 'webkitAudioContext', 'Audio', 'Blob', 'URL',
+            'webkitURL', 'XMLHttpRequest', 'fetch', 'saveAs', 'Clipboard', 'ClipboardJS', 'html2canvas'], function (assigned) {
+        // what the program has defined itself stays
+        var own = Object.keys(assigned).map(function (name) { return [name, global[name]]; });
+        (0, eval)(host.page())(host, global, shared);
+        own.forEach(function (pair) { define(pair[0], pair[1]); });
+    });
+
+    lazily(['flaciParser', 'flaciLexer'], function () { return (0, eval)(host.fastRuntime())(host); });
 
     /// Time is virtual: it jumps to the next timer.
     function runTimers() {
         host.runReactions();
-        for (var count = 0; timers.length && count < (audio ? 100000 : 1000); count++) {
+        for (var count = 0; timers.length && count < (shared.audio ? 100000 : 1000); count++) {
             timers.sort(function (a, b) { return a.time - b.time || a.id - b.id; });
             var timer = timers.shift();
             if (timer.time > 600000) break;
-            now = timer.time;
+            shared.now = timer.time;
             try {
                 if (typeof timer.callback === 'function') timer.callback.apply(global, timer.parameters);
             } catch (e) { host.log(String(e)); }
             host.runReactions();
         }
-        if (audio) audio.finish();
+        if (shared.audio) shared.audio.finish();
     }
 
     function describe(value) {
@@ -437,12 +464,12 @@ const char *const ScriptPrelude = R"JS(
 
     return {
         run: guarded(function (body, input, argument) {
-            var value = new Function('input', 'argument', host.repaired(body)).call({}, input, argument);
+            var value = new Function('input', 'argument', host.prepared(body, false)).call({}, input, argument);
             runTimers();
             return describe(value);
         }),
         scan: guarded(function (code, input) {
-            var parser = new Function(host.repaired(code) + '\nreturn parser;').call({}), tokens = [];
+            var parser = new Function(host.prepared(code, true) + '\nreturn parser;').call({}), tokens = [];
             if (typeof parser.lexer === 'function')
                 return tokenText(parser.lexer(input).slice(0, -1)); // without EOF
             var lexer = parser.lexer.setInput(input);
@@ -500,8 +527,31 @@ QString ScriptHost::repaired(QString code) const
 
 QString ScriptHost::library(const QString &name) const
 {
-    return repaired(QString::fromUtf8(readResource(QStringLiteral("js/%1.js").arg(name))));
+    static QMutex mutex; // every program has its own thread
+    static QHash<QString, QString> texts;
+    const QMutexLocker lock(&mutex);
+    QString &text = texts[name];
+    if (text.isEmpty())
+        text = repaired(QString::fromUtf8(readResource(QStringLiteral("js/%1.js").arg(name))));
+    return text;
 }
+
+QString ScriptHost::page() const { return QString::fromUtf8(PagePrelude); }
+
+QString ScriptHost::prepared(const QString &code, bool usesScanner)
+{
+    const auto add = [this](const NativeParser &parser) {
+        m_parsers.append(parser);
+        return int(m_parsers.size() - 1);
+    };
+    return repaired(withFastRuntime(code, usesScanner ? std::function<int(const NativeParser &)>() : add));
+}
+
+QString ScriptHost::fastRuntime() const { return QString::fromUtf8(FastRuntime); }
+
+QString ScriptHost::firstCharacters(const QString &source) const { return generator::firstCharacters(source); }
+
+QByteArray ScriptHost::plan(int parser, const QString &text) const { return m_parsers.at(parser).plan(text); }
 
 static QByteArray dataFromAddress(const QString &address)
 {

@@ -6,6 +6,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <vector>
 
 namespace flaci {
 
@@ -89,14 +90,14 @@ void removeEpsilonNonterminals(Grammar &g)
 void removeEqualReplacements(Grammar &g)
 {
     for (Rule &rule : g.rules) {
-        for (qsizetype j = rule.alternatives.size() - 1; j >= 0; --j) {
-            for (qsizetype k = j - 1; k >= 0; --k) {
-                if (symbolNames(rule.alternatives[j]) == symbolNames(rule.alternatives[k])) {
-                    rule.alternatives.removeAt(j);
-                    break;
-                }
-            }
-        }
+        if (rule.alternatives.size() < 2)
+            continue;
+        QSet<QStringList> known;
+        rule.alternatives.removeIf([&known](const Alternative &alternative) {
+            const qsizetype before = known.size();
+            known.insert(symbolNames(alternative));
+            return known.size() == before;
+        });
     }
 }
 
@@ -113,27 +114,58 @@ void removeEqualNonterminals(Grammar &g)
         js::sort(parts);
         return parts.join(QLatin1Char('|'));
     };
+    // The sum over the alternatives does not depend on their order and can be updated when a symbol changes.
+    const auto hash = [](const Alternative &alternative) {
+        size_t result = 1;
+        for (const Symbol &symbol : alternative.symbols)
+            result = qHash(symbol.name, result * 31);
+        return result;
+    };
     for (bool replaced = true; replaced;) {
         replaced = false;
-        for (qsizetype i = g.rules.size() - 1; i >= 0; --i) {
-            const QString own = signature(g.rules[i]);
-            for (qsizetype j = i - 1; j >= 0; --j) {
-                if (own != signature(g.rules[j]))
+        std::vector<size_t> hashes(size_t(g.rules.size()));
+        QHash<QString, QList<Alternative *>> users; // alternatives containing the symbol
+        QHash<const Alternative *, size_t> ruleOf;
+        for (size_t i = 0; i < hashes.size(); ++i) {
+            for (Alternative &alternative : g.rules[qsizetype(i)].alternatives) {
+                hashes[i] += hash(alternative);
+                ruleOf.insert(&alternative, i);
+                for (const Symbol &symbol : std::as_const(alternative.symbols))
+                    if (QList<Alternative *> &known = users[symbol.name]; known.isEmpty() || known.constLast() != &alternative)
+                        known.append(&alternative);
+            }
+        }
+        std::vector<bool> removed(hashes.size());
+        for (size_t i = hashes.size(); i-- > 0;) {
+            const Rule &rule = std::as_const(g.rules)[qsizetype(i)];
+            for (size_t j = i; j-- > 0;) {
+                const Rule &other = std::as_const(g.rules)[qsizetype(j)];
+                if (hashes[i] != hashes[j] || signature(rule) != signature(other))
                     continue;
-                const QString oldName = g.rules[i].name;
-                const Symbol replacement{g.rules[j].name, true};
-                for (Rule &rule : g.rules)
-                    for (Alternative &alternative : rule.alternatives)
-                        for (Symbol &symbol : alternative.symbols)
-                            if (symbol.name == oldName)
-                                symbol = replacement;
-                g.nonterminals.removeOne(oldName);
-                g.rules.removeAt(i);
+                const Symbol replacement{other.name, true};
+                const QList<Alternative *> changed = users.take(rule.name);
+                for (Alternative *alternative : changed) {
+                    size_t &sum = hashes[ruleOf.value(alternative)];
+                    sum -= hash(*alternative);
+                    for (Symbol &symbol : alternative->symbols)
+                        if (symbol.name == rule.name)
+                            symbol = replacement;
+                    sum += hash(*alternative);
+                }
+                if (rule.name != other.name)
+                    users[other.name] += changed;
+                g.nonterminals.removeOne(rule.name);
+                removed[i] = true;
                 replaced = true;
                 break;
             }
         }
         if (replaced) {
+            QList<Rule> rules;
+            for (size_t i = 0; i < removed.size(); ++i)
+                if (!removed[i])
+                    rules.append(std::move(g.rules[qsizetype(i)]));
+            g.rules = std::move(rules);
             removeEqualReplacements(g);
             removeSelfEvaluating(g);
         }
@@ -162,8 +194,10 @@ void removeInfiniteNonterminals(Grammar &g)
     g.rules.removeIf([](const Rule &rule) { return rule.alternatives.isEmpty(); });
 }
 
+QSet<QString> toSet(const QStringList &list) { return {list.cbegin(), list.cend()}; }
+
 /// `prefix` + name, extended by further "S"/"N" characters until it is unused.
-QString uniqueName(const QString &prefix, const QString &name, const QStringList &used)
+QString uniqueName(const QString &prefix, const QString &name, const QSet<QString> &used)
 {
     QString result = prefix + QLatin1Char('.') + name;
     while (used.contains(result))
@@ -171,23 +205,23 @@ QString uniqueName(const QString &prefix, const QString &name, const QStringList
     return result;
 }
 
-QString uniqueNumbered(const QString &prefix, int &counter, QStringList &used)
+QString uniqueNumbered(const QString &prefix, int &counter, QSet<QString> &used)
 {
     QString name;
     do {
         name = prefix + QString::number(++counter);
     } while (used.contains(name));
-    used.append(name);
+    used.insert(name);
     return name;
 }
 
-QStringList allNames(const LinkedBnf &linked)
+QSet<QString> allNames(const LinkedBnf &linked)
 {
-    QStringList names;
+    QSet<QString> names;
     for (const BnfItem *item : linked.nonterminals)
-        names.append(item->name);
+        names.insert(item->name);
     for (const BnfItem *item : linked.terminals)
-        names.append(item->name);
+        names.insert(item->name);
     return names;
 }
 
@@ -343,7 +377,7 @@ QString insertEpsilonGrammar(const QString &text)
     const QString withoutEpsilon = removeEpsilonGrammar(text);
     Grammar g = parseBNF(text);
     if (!withoutEpsilon.contains(QLatin1String("EPSILON"))) {
-        const QString name = uniqueName(QStringLiteral("S"), g.start, g.nonterminals + g.terminals);
+        const QString name = uniqueName(QStringLiteral("S"), g.start, toSet(g.nonterminals + g.terminals));
         g.nonterminals.prepend(name);
         g.rules.prepend(Rule{name, {Alternative{{Symbol{g.start, true}}, QString()}, Alternative{}}});
         g.start = name;
@@ -373,7 +407,7 @@ QString convertGrammarToCNF(const QString &text)
     removeSelfEvaluating(g);
     removeEqualReplacements(g);
     LinkedBnf linked(g);
-    QStringList names = allNames(linked);
+    QSet<QString> names = allNames(linked);
 
     // only a fresh start symbol may become epsilon
     int epsilon = -1;
@@ -383,7 +417,7 @@ QString convertGrammarToCNF(const QString &text)
     if (epsilon >= 0 && linked.start->evalTo.size() != 1) {
         linked.start->evalTo.removeAt(epsilon);
         const QString name = uniqueName(QStringLiteral("S"), linked.start->name, names);
-        names.append(name);
+        names.insert(name);
         BnfItem *start = linked.create(name, true);
         start->evalTo = {Evaluation{{linked.start}, QString(), {}}, Evaluation{}};
         linked.start->usedBy.append(start);
@@ -440,7 +474,7 @@ QString removeLeftRecursionGrammar(const QString &text)
     const QString withoutEpsilon = removeEpsilonGrammar(text);
     const QString source = js::replaceFirst(withoutEpsilon, QStringLiteral(" | EPSILON"), QString());
     LinkedBnf linked(parseBNF(removeChainsGrammar(source)));
-    QStringList names = allNames(linked);
+    QSet<QString> names = allNames(linked);
 
     // Paull's algorithm
     const qsizetype count = linked.nonterminals.size();
@@ -466,7 +500,7 @@ QString removeLeftRecursionGrammar(const QString &text)
                 continue;
             if (!tail) {
                 const QString name = uniqueName(QStringLiteral("N"), xi->name, names);
-                names.append(name);
+                names.insert(name);
                 tail = linked.create(name, true);
                 tail->evalTo = {Evaluation{}};
                 for (Evaluation &evaluation : xi->evalTo)
@@ -493,7 +527,7 @@ QString leftFactorGrammar(const QString &text)
 {
     Grammar g = parseBNF(text);
     removeEqualReplacements(g);
-    QStringList names = g.nonterminals + g.terminals;
+    QSet<QString> names = toSet(g.nonterminals + g.terminals);
     int counter = 0;
 
     using RulePtr = std::shared_ptr<Rule>;

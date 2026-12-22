@@ -4,6 +4,8 @@
 
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
+#include <QSet>
 #include <cmath>
 
 namespace flaci {
@@ -74,33 +76,42 @@ const lr::Tables &bnfTables()
 const QList<lr::LexerRule> &bnfLexer()
 {
     static const QList<lr::LexerRule> rules{
-        {lr::anchored(QStringLiteral("EPSILON")), 16},
-        {lr::anchored(QStringLiteral("\\.\\.\\.")), 12},
-        {lr::anchored(QStringLiteral("\\n")), 17},
-        {lr::anchored(QStringLiteral("\\|")), 14},
-        {lr::anchored(QStringLiteral("->")), 8},
-        {lr::anchored(QStringLiteral("('[^'\\n]+')|([^\\s\\x{00A0}\\x{FEFF}|]+)")), 7},
-        {lr::anchored(QStringLiteral("[\\s\\x{00A0}\\x{FEFF}]")), 0},
-        {lr::anchored(QStringLiteral("$")), 5},
+        {"EPSILON", 16},
+        {"\\.\\.\\.", 12},
+        {"\\n", 17},
+        {"\\|", 14},
+        {"->", 8},
+        {"('[^'\\n]+')|([^\\s|]+)", 7},
+        {"\\s", 0},
+        {"$", 5},
     };
     return rules;
+}
+
+/// first + rest; the rules of the notation are right recursive, so copying `rest` every time would take long
+template <typename T>
+QList<T> prepended(const QList<T> &first, QList<T> rest)
+{
+    for (qsizetype i = first.size() - 1; i >= 0; --i)
+        rest.prepend(first[i]);
+    return rest;
 }
 
 Rules parseRules(const QString &text)
 {
     const auto reduce = [](int production, lr::Values &v, bool &finished) -> std::any {
         switch (production) {
-        case 1: finished = true; return v.get<Rules>(1);
+        case 1: finished = true; return v.take<Rules>(1);
         case 2: finished = true; return Rules();
         case 3: return Rules{v.get<Rule>(1)};
-        case 4: return Rules{v.get<Rule>(1)} + v.get<Rules>(2);
-        case 5: return Rule{v.text(1).trimmed(), v.get<Alternatives>(3)};
-        case 6: return Alternatives{{v.get<Symbols>(1), QString()}};
+        case 4: return prepended(Rules{v.take<Rule>(1)}, v.take<Rules>(2));
+        case 5: return Rule{v.text(1).trimmed(), v.take<Alternatives>(3)};
+        case 6: return Alternatives{{v.take<Symbols>(1), QString()}};
         case 7: return expandRange(v.text(1), v.text(3));
-        case 8: return Alternatives{{v.get<Symbols>(1), QString()}} + v.get<Alternatives>(5);
-        case 9: return expandRange(v.text(1), v.text(3)) + v.get<Alternatives>(7);
-        case 10: return v.get<Symbols>(1);
-        case 11: return v.get<Symbols>(1) + v.get<Symbols>(2);
+        case 8: return prepended(Alternatives{{v.take<Symbols>(1), QString()}}, v.take<Alternatives>(5));
+        case 9: return prepended(expandRange(v.text(1), v.text(3)), v.take<Alternatives>(7));
+        case 10: return v.take<Symbols>(1);
+        case 11: return prepended(v.take<Symbols>(1), v.take<Symbols>(2));
         case 12: return Symbols();
         case 13: {
             const QString token = v.text(1);
@@ -117,9 +128,9 @@ Rules parseRules(const QString &text)
         }
     };
     Rules rules = std::any_cast<Rules>(lr::parse(bnfTables(), bnfLexer(), text, reduce));
-    QStringList names;
+    QSet<QString> names;
     for (const Rule &rule : std::as_const(rules))
-        names.append(rule.name);
+        names.insert(rule.name);
     for (Rule &rule : rules) {
         for (Alternative &alternative : rule.alternatives) {
             for (Symbol &symbol : alternative.symbols) {
@@ -134,12 +145,6 @@ Rules parseRules(const QString &text)
 }
 
 QString escapeQuotes(QString text) { return text.replace(QLatin1Char('"'), QStringLiteral("\\\"")); }
-
-void appendUnique(QStringList &list, const QString &name)
-{
-    if (!list.contains(name))
-        list.append(name);
-}
 
 } // namespace
 
@@ -223,25 +228,35 @@ Grammar parseBNF(const QString &text)
         }
     }
 
+    QSet<QString> nonterminals, terminals;
+    const auto appendUnique = [](QStringList &list, QSet<QString> &known, const QString &name) {
+        const qsizetype before = known.size();
+        known.insert(name);
+        if (known.size() != before)
+            list.append(name);
+    };
     for (Rule &rule : grammar.rules) {
-        appendUnique(grammar.nonterminals, rule.name);
+        appendUnique(grammar.nonterminals, nonterminals, rule.name);
+        // the generated parser builds the derivation tree
+        const QString start = QLatin1String("$$ = {Content:\"") + escapeQuotes(rule.name) + QLatin1String("\", Nodes:[ ");
         for (Alternative &alternative : rule.alternatives) {
-            QStringList nodes;
+            QString &action = alternative.action;
+            action = start;
             if (alternative.symbols.isEmpty())
-                nodes.append(QStringLiteral("{Content:\"EPSILON\", Nodes:[]}"));
+                action += QLatin1String("{Content:\"EPSILON\", Nodes:[]}");
             for (int t = 0; t < alternative.symbols.size(); ++t) {
                 const Symbol &symbol = alternative.symbols[t];
+                if (t > 0)
+                    action += QLatin1Char(',');
                 if (symbol.nonterminal) {
-                    nodes.append(QStringLiteral("$%1").arg(t + 1));
-                    appendUnique(grammar.nonterminals, symbol.name);
+                    action += QLatin1Char('$') + QString::number(t + 1);
+                    appendUnique(grammar.nonterminals, nonterminals, symbol.name);
                 } else {
-                    nodes.append(QStringLiteral("{Content:\"") + escapeQuotes(symbol.name) + QStringLiteral("\", Nodes:[]}"));
-                    appendUnique(grammar.terminals, symbol.name);
+                    action += QLatin1String("{Content:\"") + escapeQuotes(symbol.name) + QLatin1String("\", Nodes:[]}");
+                    appendUnique(grammar.terminals, terminals, symbol.name);
                 }
             }
-            // the generated parser builds the derivation tree
-            alternative.action = QStringLiteral("$$ = {Content:\"") + escapeQuotes(rule.name)
-                + QStringLiteral("\", Nodes:[ ") + nodes.join(QLatin1Char(',')) + QStringLiteral(" ] };");
+            action += QLatin1String(" ] };");
         }
     }
 

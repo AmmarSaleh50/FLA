@@ -1,14 +1,15 @@
 // Table driven LR parser with the lexer of Jison generated parsers.
 #pragma once
 #include "js.h"
+#include "scanner.h"
 
 #include <QHash>
 #include <QJsonObject>
 #include <QList>
 #include <QMap>
-#include <QRegularExpression>
 #include <any>
 #include <functional>
+#include <vector>
 
 namespace flaci::lr {
 
@@ -23,19 +24,20 @@ struct Tables {
     QHash<QString, int> symbols;
     QMap<int, QString> terminals;           ///< printable terminals by symbol id
     QList<std::pair<int, int>> productions; ///< (left hand side, length)
-    QList<QMap<int, Action>> table;
+    std::vector<Action> cells; ///< of all symbols for each state
+    int width = 0;             ///< number of symbols
+
+    Action action(int state, int symbol) const { return cells[size_t(state) * size_t(width) + size_t(symbol)]; }
 
     /// Reads tables in the notation Jison emits ("symbols_", "terminals_", "productions_", "table").
     static Tables fromJson(const QJsonObject &object);
 };
 
 struct LexerRule {
-    QRegularExpression expression; ///< anchored
-    int token = 0;                 ///< 0 skips the match
+    LexerRule(const char *expression, int symbol) : rule(*ScannerRule::compile(QString::fromLatin1(expression))), token(symbol) {}
+    ScannerRule rule;
+    int token = 0; ///< 0 skips the match
 };
-
-/// Anchors an ECMAScript expression the way the generated lexers do.
-QRegularExpression anchored(const QString &expression);
 
 /// Semantic values of the reduced symbols ($1, $2, …).
 class Values {
@@ -43,6 +45,8 @@ public:
     Values(QList<std::any> &stack, int length) : m_stack(stack), m_base(stack.size() - length) {}
     std::any &operator[](int position) { return m_stack[m_base + position - 1]; } ///< 1-based
     template <typename T> T get(int position) { return std::any_cast<T>((*this)[position]); }
+    /// The value is not needed any more.
+    template <typename T> T take(int position) { return std::any_cast<T>(std::move((*this)[position])); }
     QString text(int position) { return get<QString>(position); }
 
 private:

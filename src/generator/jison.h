@@ -4,8 +4,11 @@
 
 #include <QList>
 #include <QPair>
+#include <functional>
 
 namespace flaci::generator {
+
+class NativeParser;
 
 /// Grammar in the notation of Jison, as produced by VCC2JISON.
 struct JisonGrammar {
@@ -31,6 +34,15 @@ Result generate(const JisonGrammar &grammar);
 
 extern const char *const ParserRuntime; ///< "parseError: …, parse: …};" of the parser object
 extern const char *const LexerRuntime;  ///< start of the lexer up to its action function
+
+extern const char *const FastRuntime; ///< functions the result of withFastRuntime() needs
+/// Code of a generated parser with the same behaviour, but linear run time; other code is returned unchanged.
+/// `add` keeps the part of the parser that is calculated in C++ and returns a number for it; without `add` the scanner of
+/// the parser is complete, so the caller can use it.
+QString withFastRuntime(const QString &code, const std::function<int(const NativeParser &)> &add);
+/// Which characters below 128 a match of a scanner rule can start with, as 128 times "0" or "1". Empty if the rule
+/// cannot be applied within the text, e.g. because it looks at the characters before.
+QString firstCharacters(const QString &source);
 
 /// Text of `new RegExp(source)` between the slashes.
 QString regExpSource(const QString &source);
