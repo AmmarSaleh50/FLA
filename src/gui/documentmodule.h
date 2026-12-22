@@ -2,6 +2,7 @@
 #pragma once
 #include "core/storage.h"
 #include "module.h"
+#include "theme.h"
 
 #include <QHash>
 #include <QPixmap>
@@ -93,6 +94,7 @@ private:
     void download(const Item &item);
 
     ItemStore m_store;
+    const ThemeColor &m_accent;
     QTabBar *m_tabs;
     QStackedWidget *m_pages;
     QScrollArea *m_scroll;

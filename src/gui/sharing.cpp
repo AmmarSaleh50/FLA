@@ -61,7 +61,7 @@ QLabel *title(const QString &text)
 {
     auto *label = new QLabel(text);
     label->setTextFormat(Qt::PlainText);
-    label->setStyleSheet(QStringLiteral("font-size: 18px; font-weight: bold;"));
+    setThemedStyle(label, QStringLiteral("font-family: @DisplayFont; font-size: 21px;"));
     return label;
 }
 

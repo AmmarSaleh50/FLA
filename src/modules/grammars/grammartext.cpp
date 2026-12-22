@@ -110,7 +110,7 @@ protected:
 
 GrammarTextEdit::GrammarTextEdit(QWidget *parent) : QPlainTextEdit(parent)
 {
-    setStyleSheet(QStringLiteral("QPlainTextEdit { border: none; font: 18px Consolas, monospace; }"));
+    setThemedStyle(this, QStringLiteral("QPlainTextEdit { border: none; border-radius: 0; font-family: @MonoFont; font-size: 18px; }"));
     m_gutter = new Gutter(this);
     m_highlighter = new Highlighter(document());
     connect(&ThemeNotifier::instance(), &ThemeNotifier::changed, m_highlighter, &QSyntaxHighlighter::rehighlight);
@@ -159,7 +159,7 @@ void GrammarTextEdit::resizeEvent(QResizeEvent *event)
 
 void GrammarTextEdit::paintGutter(const QRect &area)
 {
-    static const ThemeColor GutterColor{{0xf7, 0xf7, 0xf7}, {0x1F, 0x22, 0x25}};
+    static const ThemeColor GutterColor = color::SurfaceDim;
     QPainter painter(m_gutter);
     painter.fillRect(area, GutterColor());
     painter.setPen(color::Border());

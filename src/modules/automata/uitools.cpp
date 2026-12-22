@@ -6,7 +6,6 @@
 #include <QClipboard>
 #include <QDialog>
 #include <QEventLoop>
-#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QLabel>
 #include <QPlainTextEdit>
@@ -73,7 +72,7 @@ bool showCopyDialog(QWidget *parent, const QString &title, const QString &html, 
     layout->setContentsMargins(24, 20, 24, 16);
     layout->setSpacing(12);
     auto *caption = new QLabel(title);
-    caption->setStyleSheet(QStringLiteral("font-size: 18px; font-weight: bold;"));
+    gui::setThemedStyle(caption, QStringLiteral("font-family: @DisplayFont; font-size: 21px;"));
     layout->addWidget(caption);
     auto *label = new QLabel(html);
     label->setWordWrap(true);
@@ -81,7 +80,7 @@ bool showCopyDialog(QWidget *parent, const QString &title, const QString &html, 
     layout->addWidget(label);
     auto *edit = new QPlainTextEdit(text);
     edit->setReadOnly(true);
-    edit->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+    gui::setThemedStyle(edit, QStringLiteral("font-family: @MonoFont;"));
     layout->addWidget(edit, 1);
     auto *row = new QHBoxLayout;
     QPushButton *copy = gui::textButton(T("COPYTOCLIPBOARD"));

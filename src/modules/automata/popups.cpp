@@ -96,10 +96,10 @@ QWidget *outputField(QLineEdit *edit, const QStringList &symbols, const std::fun
 Popup::Popup(AutomatonDocument *document, QWidget *parent) : QFrame(parent), m_document(document)
 {
     setObjectName(QStringLiteral("popup"));
-    setThemedStyle(this, QStringLiteral("#popup { background: @SurfaceRaised; }"));
+    setThemedStyle(this, QStringLiteral("#popup { background: @SurfaceRaised; border: 1px solid @BorderStrong; border-radius: 12px; }"));
     auto *shadow = new QGraphicsDropShadowEffect(this);
-    shadow->setBlurRadius(12);
-    shadow->setOffset(0, 2);
+    shadow->setBlurRadius(24);
+    shadow->setOffset(0, 6);
     shadow->setColor(QColor(0, 0, 0, 90));
     setGraphicsEffect(shadow);
     m_layout = new QVBoxLayout(this);

@@ -1,9 +1,11 @@
 #include "canvas.h"
 #include "core/i18n.h"
 #include "core/js.h"
+#include "gui/chalk.h"
 #include "gui/theme.h"
 
 #include <QMouseEvent>
+#include <QPaintEvent>
 #include <QPainter>
 #include <QPainterPath>
 #include <cmath>
@@ -317,12 +319,14 @@ void Canvas::mouseReleaseEvent(QMouseEvent *event)
         hover(hitTest(toDocument(event->position())));
 }
 
-void Canvas::paintEvent(QPaintEvent *)
+void Canvas::paintEvent(QPaintEvent *event)
 {
     QPainter painter(this);
     painter.fillRect(rect(), gui::color::Background());
     painter.scale(m_zoom / 100.0, m_zoom / 100.0);
     painter.translate(-m_origin);
+    gui::paintGrid(painter, QRectF(toDocument(event->rect().topLeft()), toDocument(event->rect().bottomRight())),
+              2 * Grid);
     paintAutomaton(painter, m_document->automaton(), m_document->type(), m_document->geometry(), m_highlight,
                    &m_document->check());
     if (!m_newSource)
@@ -366,14 +370,15 @@ void ZoomBar::setZoom(int percent)
 
 void ZoomBar::paintEvent(QPaintEvent *)
 {
-    static const gui::ThemeColor CurrentZoom{{0xcc, 0xcc, 0xcc}, {0x8A, 0x90, 0x96}};
-    static const gui::ThemeColor OtherZoom{Qt::white, {0x3E, 0x43, 0x49}};
+    static const gui::ThemeColor CurrentZoom = gui::color::Accent;
+    static const gui::ThemeColor OtherZoom = gui::color::BorderStrong;
     QPainter painter(this);
     for (int i = 0; i < 6; ++i) {
         const int percent = (i + 1) * 25;
         const int barHeight = BarWidth * percent / 100;
-        painter.fillRect(i * BarStep, height() - barHeight, BarWidth, barHeight,
-                         percent == m_zoom ? CurrentZoom() : OtherZoom());
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(percent == m_zoom ? CurrentZoom() : OtherZoom());
+        painter.drawRoundedRect(i * BarStep, height() - barHeight, BarWidth, barHeight, 2, 2);
     }
 }
 

@@ -42,7 +42,7 @@ constexpr char16_t Font = 0xf031, ObjectGroup = 0xf247, Tags = 0xf02c, Eye = 0xf
 QToolButton *barButton(char16_t glyph, const char *name)
 {
     QToolButton *button = iconButton(glyph, QString());
-    button->setIcon(icon(glyph, Qt::white));
+    button->setIcon(icon(glyph, color::ToolBarText));
     button->setObjectName(QLatin1String(name));
     button->setMinimumHeight(36);
     return button;
@@ -50,7 +50,7 @@ QToolButton *barButton(char16_t glyph, const char *name)
 
 QString symbolsHtml(const QList<Symbol> &symbols)
 {
-    static const ThemeColor TerminalBackground{{0xe8, 0xe8, 0xe8}, {0x42, 0x48, 0x4F}};
+    static const ThemeColor TerminalBackground = color::SurfaceDim;
     if (symbols.isEmpty())
         return QStringLiteral("ε");
     QString html;
@@ -94,8 +94,8 @@ QString fullGrammarHtml(const Grammar &grammar)
     for (const QString &name : grammar.terminals)
         terminals.append(quoted(name));
 
-    QString html = QStringLiteral("<pre style=\"font-family:Consolas,monospace; font-size:16px; white-space:pre-wrap\">"
-                                  "G = (N, T, P, s)\n\n");
+    QString html = QStringLiteral("<pre style=\"font-family:'%1',monospace; font-size:16px; white-space:pre-wrap\">"
+                                  "G = (N, T, P, s)\n\n").arg(monoFamily());
     html += QStringLiteral("N = {") + coloured(nonterminalColour, grammar.nonterminals.join(QStringLiteral(", ")))
         + QStringLiteral("}\nT = {") + coloured(color::Terminal().name(), terminals.join(QStringLiteral(", ")))
         + QStringLiteral("}\nP = {\n");
@@ -179,11 +179,12 @@ QWidget *GrammarEditor::createToolBar()
     bar->setObjectName(QStringLiteral("grammarBar"));
     bar->setFixedHeight(48);
     setThemedStyle(bar, QStringLiteral(
-        "#grammarBar { background: @ToolBar; }"
-        "#grammarBar QLabel, #grammarBar QToolButton { color: white; font-weight: 500; }"
-        "#grammarBar QToolButton:hover { background: rgba(255,255,255,0.15); }"
-        "#grammarBar QToolButton:checked { color: @Accent; background: rgba(255,255,255,0.10); }"
-        "#grammarBar QLineEdit { background: @Surface; border: none; padding: 2px 4px; font-size: 16px; }"));
+        "#grammarBar { background: @ToolBar; border-bottom: 1px solid @Border; }"
+        "#grammarBar QLabel, #grammarBar QToolButton { color: @ToolBarText; font-weight: bold; }"
+        "#grammarBar QToolButton:disabled { color: @Disabled; }"
+        "#grammarBar QToolButton:hover { background: @Hover; }"
+        "#grammarBar QToolButton:checked { color: @ToolActive; background: @ToolActiveFill; }"
+        "#grammarBar QLineEdit { font-family: @MonoFont; font-size: 16px; padding: 3px 8px; }"));
     auto *row = new QHBoxLayout(bar);
     row->setContentsMargins(8, 0, 8, 0);
     row->setSpacing(2);
@@ -265,8 +266,8 @@ QWidget *GrammarEditor::createTextPage()
     auto *bar = new QWidget;
     bar->setObjectName(QStringLiteral("statusBar"));
     bar->setMinimumHeight(41);
-    setThemedStyle(bar, QStringLiteral("#statusBar { background: @ToolBar; }"
-                                      "#statusBar QLabel { color: white; font-size: 12px; }"));
+    setThemedStyle(bar, QStringLiteral("#statusBar { background: @ToolBar; border-top: 1px solid @Border; }"
+                                      "#statusBar QLabel { color: @ToolBarText; font-size: 13px; }"));
     auto *row = new QHBoxLayout(bar);
     row->setContentsMargins(10, 4, 10, 4);
     m_statusIcon = new QLabel;
@@ -280,7 +281,7 @@ QWidget *GrammarEditor::createTextPage()
 
     m_help = new QTextBrowser;
     m_help->setFixedHeight(200);
-    setThemedStyle(m_help, QStringLiteral("border: none; background: @Background; padding: 6px;"));
+    setThemedStyle(m_help, QStringLiteral("border: none; border-radius: 0; background: @Background; padding: 6px;"));
     layout->addWidget(m_help);
     return page;
 }
@@ -322,14 +323,14 @@ QWidget *GrammarEditor::createListPanel()
     layout->setContentsMargins(8, 8, 8, 8);
     auto *head = new QHBoxLayout;
     m_listTitle = new QLabel;
-    setThemedStyle(m_listTitle, QStringLiteral("font-size: 16px; color: @CaptionStrong;"));
+    setThemedStyle(m_listTitle, QStringLiteral("font-family: @DisplayFont; font-size: 18px;"));
     auto *close = iconButton(fa::Times, QString());
     head->addWidget(m_listTitle, 1);
     head->addWidget(close);
     layout->addLayout(head);
     m_list = new QTextBrowser;
     m_list->setObjectName(QStringLiteral("sententialForms"));
-    m_list->setStyleSheet(QStringLiteral("border: none; font-family: Arial; font-size: 13px;"));
+    setThemedStyle(m_list, QStringLiteral("border: none; font-family: @MonoFont; font-size: 14px;"));
     layout->addWidget(m_list, 1);
     connect(close, &QToolButton::clicked, this, [this] { setDerivationListVisible(false); });
     return panel;
@@ -470,7 +471,7 @@ void GrammarEditor::setTextMode(bool textMode)
     if (!requireValidGrammar()) // a diagram of an invalid text would replace it by nothing
         return;
     m_views->setCurrentIndex(textMode ? 0 : 1);
-    m_modeButton->setIcon(icon(textMode ? glyph::ObjectGroup : glyph::Font, Qt::white));
+    m_modeButton->setIcon(icon(textMode ? glyph::ObjectGroup : glyph::Font, color::ToolBarText));
     applyText(bnfToText(m_document.grammar()));
     showStatus();
     m_views->currentWidget()->setFocus();
@@ -544,7 +545,7 @@ void GrammarEditor::contentChanged()
 void GrammarEditor::showStatus()
 {
     const bool valid = m_document.isValid();
-    m_statusIcon->setPixmap(icon(valid ? fa::Check : glyph::Bug, Qt::white).pixmap(16, 16));
+    m_statusIcon->setPixmap(icon(valid ? fa::Check : glyph::Bug, color::ToolBarText).pixmap(16, 16));
     m_status->setText(valid ? T("KFGEDIT.VALIDGRAMMAR") : m_document.parseError());
     m_modeButton->setToolTip(T(isTextMode() ? "KFGEDIT.DIAGRAMMODE" : "KFGEDIT.TEXTMODE"));
     m_undoButton->setEnabled(m_document.canUndo());
@@ -609,7 +610,7 @@ void GrammarEditor::renameNonterminal()
     layout->setContentsMargins(24, 20, 24, 16);
     layout->setSpacing(10);
     auto *title = new QLabel(T("KFGEDIT.RENAMENONTERMINAL"));
-    title->setStyleSheet(QStringLiteral("font-size: 18px; font-weight: bold;"));
+    setThemedStyle(title, QStringLiteral("font-family: @DisplayFont; font-size: 21px;"));
     layout->addWidget(title);
     layout->addWidget(new QLabel(T("KFGEDIT.OLDNONTERMINAL")));
     auto *oldName = new QComboBox;

@@ -2,6 +2,7 @@
 #include "grammareditor.h"
 #include "gui/dialogs.h"
 #include "gui/rulediagram.h"
+#include "gui/chalk.h"
 #include "gui/theme.h"
 
 #include <QJsonArray>
@@ -34,6 +35,7 @@ protected:
         pixmap.setDevicePixelRatio(devicePixelRatio);
         pixmap.fill(color::Background());
         QPainter painter(&pixmap);
+        paintGrid(painter, QRectF(QPointF(), size), 12);
         painter.scale(0.5, 0.5);
         RuleDiagram::paintRules(painter, rules.first(std::min<qsizetype>(rules.size(), visibleRules)));
         return pixmap;

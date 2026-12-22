@@ -440,7 +440,7 @@ private slots:
 
             gui::setThemeMode(gui::ThemeMode::Dark); // with an open editor
             const QImage dark = canvas()->grab().toImage();
-            QCOMPARE(dark.pixelColor(1, 1), gui::color::Background.dark);
+            QCOMPARE(dark.pixelColor(1, 1), gui::color::Background.dark());
             // exported pictures are for documents and stay light
             QCOMPARE(renderImage(automaton(), document()->type(), 1), image);
             QCOMPARE(renderSvg(automaton(), document()->type(), QString()), svg);

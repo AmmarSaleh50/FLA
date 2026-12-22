@@ -111,7 +111,7 @@ QString secondRequirement(const LL1Rule &rule)
 
 QString ll1Html(const LL1Result &result)
 {
-    static const ThemeColor HeadColor{{0xC3, 0xE0, 0xF1}, {0x2B, 0x44, 0x55}};
+    static const ThemeColor HeadColor = color::TableHead;
     const auto summary = [](bool ok, const char *yes, const char *no) {
         return QStringLiteral("<h4 style='margin:4px 0'>%1%2</h4>")
             .arg(ok ? glyph(fa::Check, color::Success) : failure(), T(ok ? yes : no));

@@ -5,6 +5,14 @@
     <file>i18n/DE.json</file>
     <file>i18n/EN.json</file>
     <file>fonts/fontawesome-webfont.ttf</file>
+    <file>fonts/RecursiveSansLnrSt-Regular.ttf</file>
+    <file>fonts/RecursiveSansLnrSt-Italic.ttf</file>
+    <file>fonts/RecursiveSansLnrSt-Bold.ttf</file>
+    <file>fonts/RecursiveSansCslSt-ExtraBd.ttf</file>
+    <file>fonts/RecursiveMonoCslSt-Med.ttf</file>
+    <file>fonts/RecursiveMonoLnrSt-Bold.ttf</file>
     <file>images/flaLogo.png</file>
+    <file>images/chevron.png</file>
+    <file>images/chevron@2x.png</file>
   </qresource>
 </RCC>

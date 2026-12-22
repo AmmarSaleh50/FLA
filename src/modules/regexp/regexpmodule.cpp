@@ -32,6 +32,7 @@ namespace flaci::gui {
 namespace {
 
 constexpr int ContentWidth = 970;
+const QString InputStyle = QStringLiteral("QLineEdit { font-family: @MonoFont; font-size: 17px; }");
 constexpr int InputDelay = 500;
 
 /// Syntax tree if the expression is valid and not empty.
@@ -79,6 +80,7 @@ public:
         m_caption = new QLabel;
         m_caption->setProperty("caption", true);
         m_input = new QLineEdit;
+        setThemedStyle(m_input, InputStyle);
         m_error = new QLabel;
         m_error->setProperty("error", true);
         left->addWidget(m_caption);
@@ -159,10 +161,12 @@ public:
         auto *outer = new QHBoxLayout(this);
         auto *column = new QWidget;
         column->setMaximumWidth(ContentWidth);
+        outer->addStretch(0);
         outer->addWidget(column, 1);
         outer->addStretch(0);
         auto *layout = new QVBoxLayout(column);
-        layout->setSpacing(14);
+        layout->setSpacing(16);
+        layout->setContentsMargins(12, 22, 12, 22);
         layout->addStretch();
         addText(layout, "DEFREGEXP", true);
         addText(layout, "INTRODUCTION", false);
@@ -307,6 +311,8 @@ public:
         auto *secondInput = new QHBoxLayout;
         m_second = new QLineEdit(storage.value(QStringLiteral("regExpEditInput2")));
         m_second->setObjectName(QStringLiteral("secondExpression"));
+        setThemedStyle(m_input, InputStyle);
+        setThemedStyle(m_second, InputStyle);
         m_closeSecond = iconButton(fa::Times, QString());
         secondInput->addWidget(m_second);
         secondInput->addWidget(m_closeSecond);
@@ -331,6 +337,7 @@ public:
         m_words = new QPlainTextEdit(storage.value(QStringLiteral("regExpEditInputText")));
         m_words->setObjectName(QStringLiteral("words"));
         m_words->setMinimumHeight(140);
+        setThemedStyle(m_words, QStringLiteral("font-family: @MonoFont; font-size: 15px;"));
         m_words->setMaximumHeight(240);
         right->addWidget(m_words);
         m_highlighter = new MatchHighlighter(m_words->document());

@@ -1,7 +1,9 @@
 #include "dialogs.h"
 #include "core/i18n.h"
+#include "core/storage.h"
 #include "theme.h"
 
+#include <QCheckBox>
 #include <QBuffer>
 #include <QButtonGroup>
 #include <QDialog>
@@ -31,7 +33,7 @@ QVBoxLayout *prepare(QDialog &dialog, const QString &title)
     layout->setSpacing(12);
     auto *caption = new QLabel(title);
     caption->setTextFormat(Qt::PlainText);
-    caption->setStyleSheet(QStringLiteral("font-size: 18px; font-weight: bold;"));
+    setThemedStyle(caption, QStringLiteral("font-family: @DisplayFont; font-size: 21px;"));
     layout->addWidget(caption);
     return layout;
 }
@@ -70,6 +72,26 @@ bool confirm(QWidget *parent, const QString &title, const QString &text, const Q
     layout->addWidget(label);
     addButtons(dialog, layout, yes.isEmpty() ? T("OK") : yes, no.isEmpty() ? T("CANCEL") : no);
     return dialog.exec() == QDialog::Accepted;
+}
+
+bool confirmOnce(QWidget *parent, const QString &title, const QString &text, const QString &key)
+{
+    const QString remembered = QStringLiteral("yes");
+    if (Storage::instance().value(key) == remembered)
+        return true;
+    QDialog dialog(parent);
+    QVBoxLayout *layout = prepare(dialog, title);
+    auto *label = new QLabel(text);
+    label->setWordWrap(true);
+    layout->addWidget(label);
+    auto *dontAsk = new QCheckBox(T("DONTASKAGAIN"));
+    layout->addWidget(dontAsk);
+    addButtons(dialog, layout, T("OK"), T("CANCEL"));
+    if (dialog.exec() != QDialog::Accepted)
+        return false;
+    if (dontAsk->isChecked())
+        Storage::instance().setValue(key, remembered);
+    return true;
 }
 
 void showMessage(QWidget *parent, const QString &title, const QString &text)

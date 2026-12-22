@@ -52,7 +52,7 @@ DeltaTable::DeltaTable(AutomatonDocument *document, QWidget *parent) : QDialog(p
     layout->setSpacing(0);
     auto *bar = new QWidget;
     bar->setObjectName(QStringLiteral("dialogBar"));
-    setThemedStyle(bar, QStringLiteral("#dialogBar { background: @Header; } QLabel { color: white; font-size: 18px; }"));
+    setThemedStyle(bar, QStringLiteral("#dialogBar { background: @Header; } QLabel { color: white; font-family: @DisplayFont; font-size: 19px; }"));
     auto *row = new QHBoxLayout(bar);
     row->setContentsMargins(16, 8, 8, 8);
     row->addWidget(new QLabel(windowTitle()), 1);

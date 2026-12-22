@@ -4,6 +4,7 @@
 #include "core/i18n.h"
 #include "core/js.h"
 #include "core/sync.h"
+#include "chalk.h"
 #include "dialogs.h"
 #include "sharing.h"
 #include "theme.h"
@@ -11,13 +12,14 @@
 #include <QDateTime>
 #include <QFile>
 #include <QFileDialog>
-#include <QGraphicsDropShadowEffect>
 #include <QHBoxLayout>
 #include <QJsonDocument>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMouseEvent>
+#include <QPainter>
+#include <QPainterPath>
 #include <QScrollArea>
 #include <QStackedWidget>
 #include <QTabBar>
@@ -34,8 +36,10 @@ namespace {
 QString tabText(QString name) { return name.replace(QLatin1Char('&'), QLatin1String("&&")); }
 
 constexpr int CardWidth = 280;
-constexpr int CardHeight = 234;
-constexpr int CardMargin = 20;
+constexpr int CardHeight = 250;
+constexpr int CardMargin = 22;
+constexpr int CardRadius = 14;
+constexpr int CardPadding = 10;
 
 /// "vor 3 Stunden" / "3 hours ago", like moment.fromNow().
 QString timeAgo(const QString &changed)
@@ -90,9 +94,72 @@ protected:
     }
 };
 
+QPixmap rounded(const QPixmap &pixmap)
+{
+    QPixmap result(pixmap.size());
+    result.setDevicePixelRatio(pixmap.devicePixelRatio());
+    result.fill(Qt::transparent);
+    QPainter painter(&result);
+    painter.setRenderHint(QPainter::Antialiasing);
+    QPainterPath shape;
+    shape.addRoundedRect(QRectF(QPointF(), pixmap.deviceIndependentSize()), 8, 8);
+    painter.setClipPath(shape);
+    painter.drawPixmap(0, 0, pixmap);
+    return result;
+}
+
+/// The first card is not drawn completely yet: a dashed state with a plus creates an item.
+class CreateCard : public QToolButton {
+public:
+    CreateCard(const ThemeColor &accent, QWidget *parent) : QToolButton(parent), m_accent(accent)
+    {
+        setObjectName(QStringLiteral("create"));
+        setFixedSize(CardWidth, CardHeight);
+        setCursor(Qt::PointingHandCursor);
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        const bool active = underMouse() || hasFocus();
+        const QColor accent = m_accent();
+        QPainterPath framePath, statePath;
+        framePath.addRoundedRect(QRectF(rect()).adjusted(3, 3, -3, -3), CardRadius, CardRadius);
+        statePath.addEllipse(QPointF(CardWidth / 2.0, 100), 42, 42);
+        const QPolygonF frame = handDrawn(framePath, 5, 1.2), state = handDrawn(statePath, 6, 1.4);
+        QPen dashes = chalkPen(active ? accent : color::BorderStrong(), 2);
+        dashes.setDashPattern({4, 4});
+        painter.setPen(dashes);
+        drawHandDrawn(painter, frame);
+        if (active) {
+            QColor fill = accent;
+            fill.setAlpha(50);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(fill);
+            painter.drawPolygon(state);
+            painter.setBrush(Qt::NoBrush);
+        }
+        painter.setPen(chalkPen(accent, 3));
+        drawHandDrawn(painter, state);
+        const QPointF centre(CardWidth / 2.0, 100);
+        painter.drawLine(centre - QPointF(14, 0), centre + QPointF(14, 0));
+        painter.drawLine(centre - QPointF(0, 14), centre + QPointF(0, 14));
+        painter.setPen(color::Text());
+        painter.setFont(displayFont(18));
+        painter.drawText(QRect(24, 160, CardWidth - 48, 66), Qt::AlignHCenter | Qt::AlignTop | Qt::TextWordWrap, text());
+    }
+
+private:
+    const ThemeColor &m_accent;
+};
+
 } // namespace
 
-DocumentModule::DocumentModule(const ItemStore &store, QWidget *parent) : Module(parent), m_store(store)
+DocumentModule::DocumentModule(const ItemStore &store, QWidget *parent)
+    : Module(parent), m_store(store),
+      m_accent(m_store.key() == ItemStore::automata().key() ? color::Automata : color::Grammars)
 {
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
@@ -102,7 +169,7 @@ DocumentModule::DocumentModule(const ItemStore &store, QWidget *parent) : Module
     bar->setObjectName(QStringLiteral("tabRow"));
     setThemedStyle(bar, QStringLiteral("#tabRow { background: @Surface; border-bottom: 1px solid @Border; }"));
     auto *row = new QHBoxLayout(bar);
-    row->setContentsMargins(0, 0, 8, 0);
+    row->setContentsMargins(12, 0, 12, 0);
     m_tabs = new QTabBar;
     m_tabs->setExpanding(false);
     m_tabs->setDrawBase(false);
@@ -110,7 +177,7 @@ DocumentModule::DocumentModule(const ItemStore &store, QWidget *parent) : Module
     m_tabs->addTab(QString());
     row->addWidget(m_tabs, 1);
     m_search = new QLineEdit;
-    m_search->setFixedWidth(170);
+    m_search->setFixedWidth(200);
     m_search->addAction(icon(fa::Search), QLineEdit::LeadingPosition);
     row->addWidget(m_search);
     m_downloadButton = iconButton(fa::Download, QString());
@@ -132,7 +199,7 @@ DocumentModule::DocumentModule(const ItemStore &store, QWidget *parent) : Module
     setThemedStyle(m_scroll, QStringLiteral("QScrollArea, #cardArea { background: @Background; }"));
     m_scroll->setWidget(m_cardArea);
     m_pages->addWidget(m_scroll);
-    m_createButton = floatingButton(fa::Plus, QString(), this);
+    m_createButton = new CreateCard(m_accent, m_cardArea);
 
     m_searchTimer = new QTimer(this);
     m_searchTimer->setSingleShot(true);
@@ -281,7 +348,7 @@ void DocumentModule::retranslate()
     m_openButton->setToolTip(T("OPENFILE"));
     m_downloadButton->setToolTip(T("MENUDOWNLOAD"));
     m_collectionButton->setToolTip(T("PUBLICCOLLECTION"));
-    m_createButton->setToolTip(createHint());
+    m_createButton->setText(createHint());
     for (DocumentEditor *editor : std::as_const(m_editors))
         editor->retranslate();
     rebuildCards();
@@ -327,7 +394,6 @@ void DocumentModule::selectTab(int index)
         return;
     const bool list = index == 0;
     m_search->setVisible(list);
-    m_createButton->setVisible(list);
     m_downloadButton->setVisible(!list);
     if (list) {
         if (!m_editors.isEmpty()) {
@@ -335,7 +401,6 @@ void DocumentModule::selectTab(int index)
             rebuildCards();
         }
         m_pages->setCurrentWidget(m_scroll);
-        m_createButton->raise();
     } else if (DocumentEditor *editor = m_editors.value(index - 1)) {
         m_pages->setCurrentWidget(editor);
         editor->activated();
@@ -409,27 +474,27 @@ QWidget *DocumentModule::createCard(const Item &item)
     auto *card = new QFrame(m_cardArea);
     card->setObjectName(QStringLiteral("card"));
     card->setFixedSize(CardWidth, CardHeight);
-    setThemedStyle(card, QStringLiteral("#card { background: @Surface; }"));
-    auto *shadow = new QGraphicsDropShadowEffect(card);
-    shadow->setBlurRadius(10);
-    shadow->setOffset(0, 2);
-    shadow->setColor(QColor(0, 0, 0, 80));
-    card->setGraphicsEffect(shadow);
+    setThemedStyle(card, QStringLiteral("#card { background: @Surface; border: 2px solid @Border; border-radius: 14px; }"
+                                       "#card:hover { border-color: %1; }")
+                             .arg(m_store.key() == ItemStore::automata().key() ? QStringLiteral("@Automata")
+                                                                               : QStringLiteral("@Grammars")));
 
     auto *layout = new QVBoxLayout(card);
-    layout->setContentsMargins(8, 8, 8, 8);
-    layout->setSpacing(2);
+    layout->setContentsMargins(CardPadding, CardPadding, CardPadding, 10);
+    layout->setSpacing(4);
     auto *head = new QHBoxLayout;
     auto *name = new QLabel;
     name->setTextFormat(Qt::PlainText);
-    name->setStyleSheet(QStringLiteral("font-size: 16px; font-weight: bold;"));
+    setThemedStyle(name, QStringLiteral("font-family: @DisplayFont; font-size: 17px;"));
+    name->ensurePolished();
     const QString badge = cardBadge(item);
-    name->setText(QFontMetrics(name->font()).elidedText(item.name, Qt::ElideRight, badge.isEmpty() ? 170 : 130));
+    name->setText(QFontMetrics(displayFont(17)).elidedText(item.name, Qt::ElideRight, badge.isEmpty() ? 200 : 140));
     name->setToolTip(item.name.toHtmlEscaped());
     head->addWidget(name, 1);
     if (!badge.isEmpty()) {
         auto *label = new QLabel(badge);
-        setThemedStyle(label, QStringLiteral("color: @Primary; font-size: 12px;"));
+        setThemedStyle(label, QStringLiteral("color: @Text; background: @SurfaceDim; border-radius: 6px; padding: 2px 7px;"
+                                             "font-family: @MonoFont; font-size: 12px;"));
         head->addWidget(label);
     }
     QToolButton *menuButton = iconButton(fa::Bars, QString());
@@ -484,16 +549,15 @@ QWidget *DocumentModule::createCard(const Item &item)
     layout->addLayout(head);
 
     auto *changed = new QLabel(T("LASTCHANGE") + QStringLiteral(": ") + timeAgo(item.changed));
-    setThemedStyle(changed, QStringLiteral("font-size: 11px; color: @CaptionStrong;"));
+    setThemedStyle(changed, QStringLiteral("font-size: 12px; color: @Caption;"));
     layout->addWidget(changed);
 
     auto *image = new ClickLabel;
     image->setCursor(Qt::PointingHandCursor);
-    setThemedStyle(image, QStringLiteral("background: @Background;"));
-    const QSize size(CardWidth - 16, item.description.isEmpty() ? 170 : 146);
+    const QSize size(CardWidth - 2 * CardPadding, item.description.isEmpty() ? 174 : 150);
     image->setFixedSize(size);
     try {
-        image->setPixmap(thumbnail(item, size, devicePixelRatioF()));
+        image->setPixmap(rounded(thumbnail(item, size, devicePixelRatioF())));
     } catch (const Error &) {
         // damaged content: leave the preview empty, opening it reports the problem
     }
@@ -514,18 +578,18 @@ void DocumentModule::layoutCards()
 {
     const int width = std::max(CardWidth + 2 * CardMargin, m_scroll->viewport()->width());
     const int columns = std::max(1, (width - CardMargin) / (CardWidth + CardMargin));
-    for (const auto [i, card] : std::views::enumerate(std::as_const(m_cards)))
+    QList<QWidget *> cards{m_createButton};
+    cards += m_cards;
+    for (const auto [i, card] : std::views::enumerate(std::as_const(cards)))
         card->move(CardMargin + i % columns * (CardWidth + CardMargin),
-                         CardMargin + i / columns * (CardHeight + CardMargin));
-    const int rows = int((m_cards.size() + columns - 1) / columns);
-    m_cardArea->resize(width, std::max(m_scroll->viewport()->height(), CardMargin + rows * (CardHeight + CardMargin) + 60));
+                   CardMargin + i / columns * (CardHeight + CardMargin));
+    const int rows = int((cards.size() + columns - 1) / columns);
+    m_cardArea->resize(width, std::max(m_scroll->viewport()->height(), CardMargin + rows * (CardHeight + CardMargin)));
 }
 
 void DocumentModule::resizeEvent(QResizeEvent *event)
 {
     Module::resizeEvent(event);
-    m_createButton->move(width() - 56 - 28, height() - 56 - 24);
-    m_createButton->raise();
     QTimer::singleShot(0, this, &DocumentModule::layoutCards);
 }
 

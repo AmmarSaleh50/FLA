@@ -3,8 +3,41 @@
 **F**ormal **L**anguages and **A**utomata: a native C++23/Qt 6 port of the theory part of
 [FLACI](https://github.com/gitmh/FLACI), the learning environment by Michael Hielscher. Ported from commit `dd4a8ce`.
 
-The C and I of FLACI, compilers and interpreters, are not part of this program. Their tile on the home page opens
-[Crafting Interpreters](https://craftinginterpreters.com/) by Robert Nystrom in the browser.
+The C and I of FLACI, compilers and interpreters, are not part of this program. Their state on the start page
+opens [Crafting Interpreters](https://craftinginterpreters.com/) by Robert Nystrom in the browser. The program
+asks before, until "Don't ask again" is checked (key `openWebsite` in the storage file).
+
+## Themes
+
+The brush in the header opens the choice of the theme. Each one has a dark and a light variant.
+
+<table>
+  <tr>
+    <th width="50%">Classic</th>
+    <th width="50%">Chalkboard</th>
+  </tr>
+  <tr>
+    <td><img src="docs/themes/classic.png" alt="Start page in the theme Classic, dark and light"></td>
+    <td><img src="docs/themes/chalkboard.png" alt="Start page in the theme Chalkboard, dark and light"></td>
+  </tr>
+  <tr>
+    <th width="50%">Blueprint</th>
+    <th width="50%">Arcade</th>
+  </tr>
+  <tr>
+    <td><img src="docs/themes/blueprint.png" alt="Start page in the theme Blueprint, dark and light"></td>
+    <td><img src="docs/themes/arcade.png" alt="Start page in the theme Arcade, dark and light"></td>
+  </tr>
+</table>
+
+- **Classic** (default, in its light variant): the blue and grey of the original FLACI.
+- **Chalkboard**: drawn by hand with chalk or markers, dots behind diagrams.
+- **Blueprint**: a technical drawing with straight lines on ruled paper.
+- **Arcade**: violet with bright pink and cyan.
+
+More about them: [Changing themes](#changing-themes).
+
+## Modules and branches
 
 | Branch | Content |
 |---|---|
@@ -19,10 +52,10 @@ The C and I of FLACI, compilers and interpreters, are not part of this program. 
 | Context-free grammars | Text and syntax diagram editor, parse trees, derivations, LL(1) check, normal forms, conversions |
 | Abstract automata | DFA, NFA, Mealy, Moore, pushdown automata and Turing machines: editing, simulation, transformations, export |
 
-The user interface is available in English and German, and in a light and a dark theme.
+The user interface is available in English and German.
 
 The [comparison with the Electron version](https://github.com/AmmarSaleh50/FLACI/blob/cpp/benchmark/README.md) was
-measured with the complete port. FLA takes 40 MB on disk, the complete port 57 MB and the Electron version 286 MB.
+measured with the complete port. FLA takes 42 MB on disk, the complete port 57 MB and the Electron version 286 MB.
 
 ## Build
 
@@ -57,17 +90,54 @@ fla [--module languages|regexp|grammars|automata] [--lang en|de]
 `file.json` is an exported item that is opened in the module given with `--module`. A web link such as
 `https://flaci.com/Gxxxxxxxx` opens the published item. `--server ""` switches all network functions off.
 
-## Dark mode
+## User interface
 
-The program follows the light or dark setting of the system until the moon or sun button in the header is clicked. That
-choice is kept in the storage file under the key `theme` (`light` or `dark`; without it the system decides). Open editors
-change at once. Exported pictures (PNG and SVG) are always light, because they are meant for documents.
+The design comes from the subject:
+
+- **The start page is an automaton.** Its states are the modules. Click a state or press the letter on its transition.
+  The compilers have a dashed circle instead of an accepting state, because they are outside of the program.
+- **The navigation is the tape of a Turing machine.** Every module is a cell with a symbol of its notation, and the head
+  stands at the open one. In a narrow window only the open module shows its name.
+- **There are four [themes](#themes).** Every module has its own colour in each of them.
+- The first card of the lists of grammars and automata creates a new item.
+
+Animations are left out if they are switched off in the settings of Windows.
 
 For changes to the source code:
 
-- All colours that differ between the themes are pairs of a light and a dark one. The shared ones are in `namespace color`
-  in `src/gui/theme.h`, special ones next to the code that draws with them. `color::Text()` returns the current one.
-- Style sheets name them, e.g. `setThemedStyle(widget, "color: @Text;")`, and are updated when the theme changes. A name
+| File | Content |
+|---|---|
+| `src/app/homepage.cpp` | The automaton; places and transitions are in the table `Places` |
+| `src/app/tape.cpp` | The navigation |
+| `src/app/moduleicons.cpp` | Name, symbol and colour of every module |
+| `src/app/themepicker.cpp` | The choice of the theme |
+| `src/gui/chalk.cpp` | Lines and backgrounds of diagrams in the style of the theme, check whether animations are wanted |
+| `src/gui/colors.h` | The colours of all themes |
+| `src/gui/theme.cpp` | Fonts, style sheet and switching of the themes |
+
+The font is [Recursive](https://www.recursive.design/): `displayFont()` for headings, `bodyFont()` for texts and
+`monoFont()` for symbols, words and grammars (`@DisplayFont`, `@BodyFont` and `@MonoFont` in style sheets). Characters it
+does not have, e.g. Σ and ε, come from the fonts of the system. SVG exports do not use it, because other computers do not
+have it.
+
+## Changing themes
+
+The program starts with the light variant of Classic. The picker offers light, dark and the setting of the system, and the
+moon or sun button switches between light and dark. The choices are kept in the storage file under the keys `colorTheme`
+(`classic`, `chalkboard`, `blueprint` or `arcade`) and `theme` (`light`, `dark` or `system`). Open editors change at once.
+Exported pictures (PNG and SVG) are always light, because they are meant for documents; they use the colours of the chosen
+theme.
+
+For changes to the source code:
+
+- `src/gui/colors.h` is a table of all colours with a light and a dark value for each theme. `color::Text()` returns the
+  current one.
+- `themeLook()` in `src/gui/theme.cpp` decides whether lines are drawn by hand and which pattern is behind diagrams,
+  `displayFont()` which font headings have.
+- A new theme needs a value in `ColorTheme` and `AllColorThemes`, a column in the table, its name in `ColorsNames`, cases
+  in the two functions above and in `src/app/themepicker.cpp`, and texts in `resources/i18n`. The test `colorThemes` checks
+  the contrast of the most important colours.
+- Style sheets name colours, e.g. `setThemedStyle(widget, "color: @Text;")`, and are updated when the theme changes. A name
   used for the first time has to be added to the list in `themed()` in `theme.cpp`.
 - Widgets that keep coloured content, such as HTML or pixmaps, create it again on `ThemeNotifier::changed`. The main
   window calls `retranslate()` of every module for this.
@@ -85,9 +155,9 @@ storage file. The server itself is not part of the published source code of FLAC
 | Directory | Content |
 |---|---|
 | `src/core` | Algorithms without user interface: automata, grammars, LR tables, regular expressions, storage, translations |
-| `src/gui` | Theme, dialogs, document lists and syntax diagrams shared by the modules |
+| `src/gui` | Theme, drawing helpers, dialogs, document lists and syntax diagrams shared by the modules |
 | `src/modules/*` | One directory per module |
-| `src/app` | Main window |
+| `src/app` | Main window, start page and navigation |
 | `tests` | See below |
 
 ## Tests
@@ -138,7 +208,7 @@ The "About" page has been restored from its texts.
 
 - There is a dark theme, see above.
 - Panels can be resized. Undo, redo and delete have keyboard shortcuts.
-- Text is shown in the system font, because Qt cannot load the web version of Roboto.
+- The design is new, see "User interface".
 - Documents are stored in one JSON file in the user's application data directory. A damaged file is kept as a copy.
 
 ## Licence

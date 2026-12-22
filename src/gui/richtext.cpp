@@ -94,13 +94,15 @@ void RichText::resizeEvent(QResizeEvent *event)
 
 void RichText::paintEvent(QPaintEvent *)
 {
-    if (m_label)
-        return;
     QPainter painter(this);
     if (m_card) {
-        painter.fillRect(rect(), color::Border());
-        painter.fillRect(rect().adjusted(1, 1, -1, -1), color::Surface());
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setPen(QPen(color::Border(), 2));
+        painter.setBrush(color::Surface());
+        painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 12, 12);
     }
+    if (m_label) // shows the text
+        return;
     const QRect area = contentsRect();
     m_document.setTextWidth(area.width());
     const int space = area.height() - int(std::ceil(m_document.size().height()));

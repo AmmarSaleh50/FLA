@@ -5,11 +5,13 @@
 #include <QMap>
 #include <functional>
 
-class QLabel;
 class QStackedWidget;
 class QToolButton;
 
 namespace flaci::gui {
+
+class Tape;
+class ThemePicker;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -38,13 +40,14 @@ private:
     void exchangeItems(const std::function<QHash<QString, QString>()> &action);
 
     QStackedWidget *m_stack;
-    QLabel *m_title;
-    QToolButton *m_menuButton;
+    Tape *m_tape;
     QToolButton *m_languageButton;
     QToolButton *m_aboutButton;
     QToolButton *m_bookButton;
     QToolButton *m_accountButton;
-    QToolButton *m_themeButton;
+    QToolButton *m_themeButton;   ///< light or dark
+    QToolButton *m_paletteButton; ///< choice of the theme
+    ThemePicker *m_themePicker;
     QMap<ModuleId, Module *> m_modules;
     ModuleId m_current = ModuleId::Home;
     bool m_loginOpen = false;

@@ -12,15 +12,13 @@ using grammars::TreeNode;
 namespace {
 
 constexpr int Margin = 20;
-const ThemeColor NonterminalFill{{0xFF, 0xF0, 0xF0}, {0x45, 0x30, 0x28}};
-const ThemeColor LineColor{{0, 0, 0x66}, {0x9A, 0xB0, 0xE0}};
-const ThemeColor CurrentZoom{{0xaa, 0xaa, 0xaa}, {0x8A, 0x90, 0x96}};
+const ThemeColor NonterminalFill = color::NonterminalNode;
+const ThemeColor LineColor = color::Grammars;
+const ThemeColor CurrentZoom = color::Accent;
 
 QFont nodeFont()
 {
-    QFont font(QStringLiteral("Arial"));
-    font.setPixelSize(13);
-    return font;
+    return bodyFont(13);
 }
 
 void drawLines(QPainter &painter, const TreeNode &node)

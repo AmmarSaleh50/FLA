@@ -7,13 +7,15 @@
 #include "gui/dialogs.h"
 #include "gui/sharing.h"
 #include "gui/theme.h"
+#include "homepage.h"
 #include "moduleicons.h"
+#include "tape.h"
+#include "themepicker.h"
 #include "translationdialog.h"
 
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDesktopServices>
-#include <QGraphicsDropShadowEffect>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
@@ -23,73 +25,23 @@
 #include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
+#include <QWidgetAction>
 
 namespace flaci::gui {
 
 namespace {
 
-constexpr ModuleId AllModules[] = {ModuleId::Home,     ModuleId::Languages, ModuleId::RegExp,
-                                   ModuleId::Grammars, ModuleId::Automata,  ModuleId::Compilers};
-
 constexpr char16_t InfoCircle = 0xf05a;
 constexpr char16_t Book = 0xf02d;
-constexpr int TilesPerRow = 3;
+constexpr int HeaderHeight = 80;
 constexpr int SynchronizeRetry = 500;
 constexpr int LogoutTimeout = 15000;
 constexpr int QuitTimeout = 5000;
 
-class HomePage : public Module {
-public:
-    explicit HomePage(QWidget *parent) : Module(parent)
-    {
-        auto *rows = new QVBoxLayout(this);
-        rows->setSpacing(24);
-        rows->setAlignment(Qt::AlignCenter);
-        QHBoxLayout *row = nullptr;
-        for (ModuleId id : AllModules) {
-            if (id == ModuleId::Home)
-                continue;
-            auto *button = new QToolButton;
-            button->setToolButtonStyle(Qt::ToolButtonTextUnderIcon);
-            button->setIcon(moduleIcon(id));
-            button->setIconSize({80, 80});
-            button->setFixedSize(280, 160);
-            button->setCursor(Qt::PointingHandCursor);
-            setThemedStyle(button, QStringLiteral(
-                "QToolButton { background: @Surface; border-radius: 0; font-weight: bold; padding: 12px; }"
-                "QToolButton:hover { background: @SurfaceHover; }"));
-            auto *shadow = new QGraphicsDropShadowEffect(button);
-            shadow->setBlurRadius(12);
-            shadow->setOffset(0, 2);
-            shadow->setColor(QColor(0, 0, 0, 80));
-            button->setGraphicsEffect(shadow);
-            connect(button, &QToolButton::clicked, this, [id] { Navigator::instance().open(id); });
-            if (!row || row->count() == TilesPerRow) {
-                row = new QHBoxLayout;
-                row->setSpacing(24);
-                row->setAlignment(Qt::AlignCenter); // the last row may be shorter
-                rows->addLayout(row);
-            }
-            row->addWidget(button);
-            m_buttons.insert(id, button);
-        }
-        HomePage::retranslate();
-    }
-    void retranslate() override
-    {
-        for (auto it = m_buttons.cbegin(); it != m_buttons.cend(); ++it)
-            it.value()->setText(moduleTitle(it.key()));
-        m_buttons[ModuleId::Compilers]->setToolTip(CompilersWebsite);
-    }
-
-private:
-    QMap<ModuleId, QToolButton *> m_buttons;
-};
-
 Module *createModule(ModuleId id, QWidget *parent)
 {
     switch (id) {
-    case ModuleId::Home: return new HomePage(parent);
+    case ModuleId::Home: return createHomePage(parent);
 #ifdef FLACI_HAS_LANGUAGES
     case ModuleId::Languages: return createLanguagesModule(parent);
 #endif
@@ -227,27 +179,25 @@ QWidget *MainWindow::createHeader()
 {
     auto *header = new QWidget;
     header->setObjectName(QStringLiteral("header"));
-    header->setFixedHeight(64);
+    header->setFixedHeight(HeaderHeight);
     setThemedStyle(header, QStringLiteral("#header { background: @Header; }"
-                                         "#header QLabel, #header QToolButton { color: white; font-size: 18px; }"));
+                                         "#header QToolButton { color: @Chalk; font-weight: bold; padding: 8px; }"
+                                         "#header QToolButton:hover, #header QToolButton:focus { background: rgba(243,241,228,0.16); }"));
     auto *row = new QHBoxLayout(header);
-    row->setContentsMargins(12, 0, 16, 0);
-    row->setSpacing(12);
-    m_menuButton = iconButton(fa::Th, QString());
-    m_menuButton->setIcon(icon(fa::Th, Qt::white));
-    m_menuButton->setPopupMode(QToolButton::InstantPopup);
-    m_menuButton->setMenu(new QMenu(m_menuButton));
-    row->addWidget(m_menuButton);
-    m_title = new QLabel;
-    row->addWidget(m_title, 1);
+    row->setContentsMargins(0, 0, 16, 0);
+    row->setSpacing(4);
+    m_tape = new Tape;
+    connect(m_tape, &Tape::selected, this, &MainWindow::openModule);
+    row->addWidget(m_tape, 1);
+    row->addSpacing(8);
     m_bookButton = iconButton(Book, T("BOOKTAB"));
     m_bookButton->setObjectName(QStringLiteral("book"));
-    m_bookButton->setIcon(icon(Book, Qt::white));
+    m_bookButton->setIcon(icon(Book, color::Chalk));
     connect(m_bookButton, &QToolButton::clicked, this, &MainWindow::showBook);
     row->addWidget(m_bookButton);
     m_aboutButton = iconButton(InfoCircle, T("IMPRESS"));
     m_aboutButton->setObjectName(QStringLiteral("about"));
-    m_aboutButton->setIcon(icon(InfoCircle, Qt::white));
+    m_aboutButton->setIcon(icon(InfoCircle, color::Chalk));
     connect(m_aboutButton, &QToolButton::clicked, this, &MainWindow::showAbout);
     row->addWidget(m_aboutButton);
     m_themeButton = new QToolButton;
@@ -256,13 +206,24 @@ QWidget *MainWindow::createHeader()
     m_themeButton->setCursor(Qt::PointingHandCursor);
     connect(m_themeButton, &QToolButton::clicked, this,
             [] { setThemeMode(isDarkTheme() ? ThemeMode::Light : ThemeMode::Dark); });
-    updateThemeButton();
     row->addWidget(m_themeButton);
+    m_paletteButton = iconButton(fa::PaintBrush, QString());
+    m_paletteButton->setObjectName(QStringLiteral("themes"));
+    m_paletteButton->setIcon(icon(fa::PaintBrush, color::Chalk));
+    m_paletteButton->setPopupMode(QToolButton::InstantPopup);
+    auto *themes = new QMenu(m_paletteButton);
+    m_themePicker = new ThemePicker(themes);
+    auto *action = new QWidgetAction(themes);
+    action->setDefaultWidget(m_themePicker);
+    themes->addAction(action);
+    m_paletteButton->setMenu(themes);
+    row->insertWidget(row->indexOf(m_themeButton), m_paletteButton);
     m_accountButton = iconButton(fa::User, QString());
     m_accountButton->setObjectName(QStringLiteral("account"));
-    m_accountButton->setIcon(icon(fa::User, Qt::white));
+    m_accountButton->setIcon(icon(fa::User, color::Chalk));
     connect(m_accountButton, &QToolButton::clicked, this, &MainWindow::accountClicked);
     row->addWidget(m_accountButton);
+    updateThemeButton();
     m_languageButton = new QToolButton;
     m_languageButton->setPopupMode(QToolButton::InstantPopup);
     m_languageButton->setMenu(new QMenu(m_languageButton));
@@ -283,10 +244,11 @@ void MainWindow::fillLanguageMenu()
 
 void MainWindow::openModule(ModuleId id)
 {
-    if (id == ModuleId::Compilers)
-        QDesktopServices::openUrl(QUrl(CompilersWebsite));
-    else
+    if (id != ModuleId::Compilers)
         showModule(id);
+    else if (confirmOnce(this, T("MODULETDIAG"), QStringLiteral("%1<br><br><b>%2</b>").arg(T("OPENWEBSITE"), CompilersWebsite),
+                         QStringLiteral("openWebsite")))
+        QDesktopServices::openUrl(QUrl(CompilersWebsite));
 }
 
 Module *MainWindow::showModule(ModuleId id)
@@ -301,16 +263,8 @@ Module *MainWindow::showModule(ModuleId id)
     m_current = id;
     m_stack->setCurrentWidget(module);
     module->activate();
-    m_menuButton->setVisible(id != ModuleId::Home);
-    m_title->setText(id == ModuleId::Home
-                         ? QStringLiteral("FLA - <b>F</b>ormal <b>L</b>anguages and <b>A</b>utomata")
-                         : moduleTitle(id));
+    m_tape->setCurrent(id);
     m_languageButton->setText(I18n::instance().language());
-    QMenu *menu = m_menuButton->menu();
-    menu->clear();
-    menu->setStyleSheet(QStringLiteral("QMenu { icon-size: 36px; }"));
-    for (ModuleId other : AllModules)
-        menu->addAction(moduleIcon(other), moduleTitle(other), this, [this, other] { openModule(other); });
     return module;
 }
 
@@ -320,6 +274,7 @@ void MainWindow::retranslate()
         module->retranslate();
     m_aboutButton->setToolTip(T("IMPRESS"));
     m_bookButton->setToolTip(T("BOOKTAB"));
+    m_tape->retranslate();
     updateThemeButton();
     // not while the menu is still calling the action that has changed the language
     QTimer::singleShot(0, this, &MainWindow::fillLanguageMenu);
@@ -330,6 +285,8 @@ void MainWindow::retranslate()
 void MainWindow::updateThemeButton()
 {
     m_themeButton->setIcon(isDarkTheme() ? sunIcon() : moonIcon());
+    m_paletteButton->setToolTip(T("THEME"));
+    m_themePicker->retranslate();
     m_themeButton->setToolTip(isDarkTheme() ? T("LIGHTMODE") : T("DARKMODE"));
 }
 
@@ -362,7 +319,8 @@ void MainWindow::showAbout()
                                    "<a href='https://www.qt.io'>Qt</a> (LGPL), "
                                    "<a href='https://github.com/zaach/jison'>Jison</a> (MIT), "
                                    "<a href='https://github.com/lagodiuk/earley-parser-js'>earley-parser-js</a> (Apache 2.0), "
-                                   "<a href='https://fontawesome.com'>Font Awesome 4.6</a> (SIL OFL 1.1)")
+                                   "<a href='https://fontawesome.com'>Font Awesome 4.6</a> (SIL OFL 1.1), "
+                                   "<a href='https://www.recursive.design'>Recursive</a> (SIL OFL 1.1)")
                         .arg(T("ABOUT.FLACILIBS")));
     showMessage(this, T("ABOUT.FLACI"), text);
 }

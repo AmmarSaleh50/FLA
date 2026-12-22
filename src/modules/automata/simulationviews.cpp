@@ -22,17 +22,18 @@ constexpr int BlockHeight = 32;
 
 const QColor AcceptColor(0, 255, 0, 51);
 const QColor RejectColor(255, 0, 0, 51);
-const gui::ThemeColor PanelColor{{255, 255, 255, 204}, {0x2D, 0x31, 0x36, 225}};
-const gui::ThemeColor BlockBorder{{0xf1, 0xf1, 0xf1}, {0x4A, 0x50, 0x57}};
-const gui::ThemeColor CurrentColor{{255, 215, 64, 230}, {0x6E, 0x56, 0x00, 230}};
-const gui::ThemeColor OutputColor{{0xff, 0xff, 0xee}, {0x3A, 0x3A, 0x2C}};
-const gui::ThemeColor StepColor{{0x66, 0x66, 0x66}, {0xA8, 0xAE, 0xB4}};
+const gui::ThemeColor PanelColor = gui::color::SurfaceRaised.faded(204, 230);
+const gui::ThemeColor BlockBorder = gui::color::BorderStrong;
+const gui::ThemeColor CurrentColor = gui::color::Play.faded(230, 235);
+const gui::ThemeColor OutputColor = gui::color::TapeOutput;
+const gui::ThemeColor StepColor = gui::color::CaptionStrong;
 
 void drawBox(QPainter &painter, const QRect &rect, const QColor &fill)
 {
     painter.setPen(gui::color::BorderStrong());
     painter.setBrush(fill);
-    painter.drawRect(rect.adjusted(0, 0, -1, -1));
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.drawRoundedRect(QRectF(rect).adjusted(0.5, 0.5, -0.5, -0.5), 5, 5);
 }
 
 QFont indexFont()

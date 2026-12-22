@@ -39,7 +39,7 @@ public:
         column->setContentsMargins(24, 20, 24, 16);
         column->setSpacing(8);
         auto *caption = new QLabel(title);
-        caption->setStyleSheet(QStringLiteral("font-size: 18px; font-weight: bold;"));
+        setThemedStyle(caption, QStringLiteral("font-family: @DisplayFont; font-size: 21px;"));
         column->addWidget(caption);
         QList<QLineEdit *> edits;
         for (const Field &field : fields) {
@@ -206,7 +206,7 @@ void showAccount(QWidget *parent, const std::function<void()> &logout)
     layout->setContentsMargins(24, 20, 24, 16);
     layout->setSpacing(10);
     auto *caption = new QLabel(T("USERACCOUNT"));
-    caption->setStyleSheet(QStringLiteral("font-size: 18px; font-weight: bold;"));
+    setThemedStyle(caption, QStringLiteral("font-family: @DisplayFont; font-size: 21px;"));
     layout->addWidget(caption);
     const Account::User &user = Account::instance().user();
     auto *who = new QLabel;

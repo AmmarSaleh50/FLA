@@ -179,7 +179,7 @@ void AutomatonEditor::build()
     rows->addWidget(createWorkArea(), 1);
 
     m_hint = new QLabel(m_root);
-    m_hint->setStyleSheet(QStringLiteral("background: #323232; color: white; padding: 14px 24px; border-radius: 2px;"));
+    setThemedStyle(m_hint, QStringLiteral("background: @Accent; color: #16302A; font-weight: bold; padding: 12px 20px; border-radius: 10px;"));
     m_hint->hide();
     m_hintTimer = new QTimer(m_hint);
     m_hintTimer->setSingleShot(true);
@@ -214,19 +214,19 @@ QWidget *AutomatonEditor::createToolBar()
     auto *bar = new QWidget;
     bar->setObjectName(QStringLiteral("toolBar"));
     bar->setFixedHeight(ToolBarHeight);
-    setThemedStyle(bar, QStringLiteral("#toolBar { background: @ToolBar; }"
-                                      "QToolButton { color: white; padding: 4px 8px; }"
-                                      "QToolButton:hover { background: rgba(255,255,255,0.15); }"
-                                      "QToolButton:checked { background: transparent; color: @Accent; }"
-                                      "QToolButton:disabled { color: rgba(255,255,255,0.3); }"));
+    setThemedStyle(bar, QStringLiteral("#toolBar { background: @ToolBar; border-bottom: 1px solid @Border; }"
+                                      "QToolButton { color: @ToolBarText; padding: 4px 9px; font-weight: bold; }"
+                                      "QToolButton:hover { background: @Hover; }"
+                                      "QToolButton:checked { background: @ToolActiveFill; color: @ToolActive; }"
+                                      "QToolButton:disabled { color: @Disabled; }"));
     auto *row = new QHBoxLayout(bar);
     row->setContentsMargins(8, 0, 8, 0);
     row->setSpacing(4);
-    const auto white = [](char16_t glyph) { return icon(glyph, Qt::white); };
+    const auto plain = [](char16_t glyph) { return icon(glyph, color::ToolBarText); };
     const AutomatonType type = m_document.type();
 
     const QString alphabet = isPushdown(type) ? T("ALPHABETS") : T("ALPHABET");
-    m_sideButtons = {addTool(bar, white(InfoCircle), {}, T("AUTOEDIT.DEFINITION")),
+    m_sideButtons = {addTool(bar, plain(InfoCircle), {}, T("AUTOEDIT.DEFINITION")),
                      addTool(bar, {}, {}, QStringLiteral("Σ  ") + alphabet)};
     for (const auto [page, button] : std::views::enumerate(std::as_const(m_sideButtons))) {
         button->setCheckable(true);
@@ -238,28 +238,28 @@ QWidget *AutomatonEditor::createToolBar()
     m_sideButtons[AlphabetPage]->setToolButtonStyle(Qt::ToolButtonTextOnly);
     row->addSpacing(8);
 
-    QToolButton *addState = addTool(bar, white(PlusCircle), T("AUTOEDIT.CREATENEWSTATE"));
+    QToolButton *addState = addTool(bar, plain(PlusCircle), T("AUTOEDIT.CREATENEWSTATE"));
     addState->setObjectName(QStringLiteral("addState"));
     connect(addState, &QToolButton::clicked, this, [this] {
         closePopups();
         m_document.addState();
     });
-    m_transitionButton = addTool(bar, transitionIcon(Qt::white), T("AUTOEDIT.CREATENEWTRANSITION"));
+    m_transitionButton = addTool(bar, transitionIcon(color::ToolBarText), T("AUTOEDIT.CREATENEWTRANSITION"));
     m_transitionButton->setObjectName(QStringLiteral("addTransition"));
     connect(m_transitionButton, &QToolButton::clicked, this, [this] {
         closePopups();
         m_view->canvas()->setTransitionMode(!m_view->canvas()->transitionMode());
     });
     if (isFinite(type))
-        connect(addTool(bar, white(fa::Table), T("AUTOEDIT.DELTATABLE")), &QToolButton::clicked, this,
+        connect(addTool(bar, plain(fa::Table), T("AUTOEDIT.DELTATABLE")), &QToolButton::clicked, this,
                 &AutomatonEditor::editDeltaTable);
-    m_undoButton = addTool(bar, white(fa::Undo), T("UNDO"));
+    m_undoButton = addTool(bar, plain(fa::Undo), T("UNDO"));
     m_undoButton->setObjectName(QStringLiteral("undo"));
     connect(m_undoButton, &QToolButton::clicked, this, [this] {
         closePopups();
         m_document.undo();
     });
-    m_redoButton = addTool(bar, white(fa::Repeat), T("REDO"));
+    m_redoButton = addTool(bar, plain(fa::Repeat), T("REDO"));
     m_redoButton->setObjectName(QStringLiteral("redo"));
     // shortcuts of buttons are delayed by an animation and lose fast repetitions
     connect(new QShortcut(QKeySequence::Undo, bar), &QShortcut::activated, m_undoButton, &QToolButton::click);
@@ -270,7 +270,7 @@ QWidget *AutomatonEditor::createToolBar()
     });
 
     const auto addWide = [&](char16_t glyph, const QString &text) {
-        QToolButton *button = addTool(bar, white(glyph), text);
+        QToolButton *button = addTool(bar, plain(glyph), text);
         m_wideTools.append({button, text});
         return button;
     };
@@ -419,7 +419,7 @@ QWidget *AutomatonEditor::createWorkArea()
     connect(canvas, &Canvas::backgroundPressed, this, &AutomatonEditor::closePopups);
     connect(canvas, &Canvas::hint, this, &AutomatonEditor::showHint);
     connect(canvas, &Canvas::transitionModeChanged, this,
-            [this](bool on) { m_transitionButton->setIcon(transitionIcon(on ? color::Accent : ThemeColor(Qt::white))); });
+            [this](bool on) { m_transitionButton->setIcon(transitionIcon(on ? color::ToolActive : color::ToolBarText)); });
     connect(m_simulationPanel, &SimulationPanel::startRequested, this, &AutomatonEditor::startSimulation);
     connect(m_simulationPanel, &SimulationPanel::restartRequested, this,
             [this] { guarded([this] { m_player->restart(); }); });
@@ -437,7 +437,7 @@ void AutomatonEditor::showSidePage(int page)
     m_side->setVisible(page != NoPage);
     m_definition->setVisible(page == DefinitionPage);
     m_alphabets->setVisible(page == AlphabetPage);
-    m_sideButtons[DefinitionPage]->setIcon(icon(InfoCircle, page == DefinitionPage ? color::Accent : ThemeColor(Qt::white)));
+    m_sideButtons[DefinitionPage]->setIcon(icon(InfoCircle, page == DefinitionPage ? color::ToolActive : color::ToolBarText));
     for (const auto [i, button] : std::views::enumerate(std::as_const(m_sideButtons)))
         button->setChecked(i == page);
 }
@@ -448,7 +448,7 @@ void AutomatonEditor::setSimulationVisible(bool visible)
     m_simulationPanel->setVisible(visible);
     m_tracePanel->setVisible(visible);
     m_simulationButton->setChecked(visible);
-    m_simulationButton->setIcon(icon(fa::Play, visible ? color::Accent : ThemeColor(Qt::white)));
+    m_simulationButton->setIcon(icon(fa::Play, visible ? color::ToolActive : color::ToolBarText));
     if (!visible)
         m_player->clear();
     updatePlaying();

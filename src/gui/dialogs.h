@@ -13,6 +13,8 @@ namespace flaci::gui {
 /// Yes/no question; `text` may contain HTML.
 bool confirm(QWidget *parent, const QString &title, const QString &text, const QString &yes = {},
              const QString &no = {});
+/// The same with the choice not to be asked again, which is kept in the storage under `key` after "OK".
+bool confirmOnce(QWidget *parent, const QString &title, const QString &text, const QString &key);
 void showMessage(QWidget *parent, const QString &title, const QString &text);
 void showError(QWidget *parent, const QString &text);
 

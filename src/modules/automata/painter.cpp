@@ -1,4 +1,5 @@
 #include "painter.h"
+#include "gui/chalk.h"
 #include "gui/theme.h"
 
 #include <QBuffer>
@@ -6,6 +7,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
+#include <QScopedValueRollback>
 #include <QSvgGenerator>
 #include <cmath>
 #include <numbers>
@@ -17,13 +19,13 @@ namespace {
 
 using namespace flaci::gui;
 
-const ThemeColor NewTransitionColor{{25, 118, 210}, {90, 170, 250}};
 const QColor PlayHalo(255, 215, 64, 128);
 const QColor PlayShadow(255, 215, 64, 204);
 constexpr double LineHeight = 1.2; ///< of labels, relative to the font size
 constexpr double ExportMargin = 10;
+bool writingSvg = false; ///< the text in such a file is drawn with the fonts of the reader
 
-QPen strokePen(const QColor &colour = color::Stroke()) { return QPen(colour, 2); }
+QPen strokePen(const QColor &colour = color::Stroke()) { return QPen(colour, 2.2); }
 QPen haloPen(const QColor &colour, double width) { return QPen(colour, width, Qt::SolidLine, Qt::FlatCap); }
 
 void drawArrow(QPainter &painter, const QPolygonF &points, const QColor &colour)
@@ -98,9 +100,12 @@ void paintStart(QPainter &painter, const State &state)
 QFont canvasFont(double scale)
 {
     QFont font;
+    const int size = int(std::lround(16 * scale));
+    if (!writingSvg)
+        return bodyFont(size);
     font.setFamilies({QStringLiteral("Roboto"), QStringLiteral("Segoe UI"), QStringLiteral("Helvetica Neue")});
     font.setStyleHint(QFont::SansSerif);
-    font.setPixelSize(int(std::lround(16 * scale)));
+    font.setPixelSize(size);
     return font;
 }
 
@@ -203,7 +208,7 @@ void paintAutomaton(QPainter &painter, const Automaton &automaton, AutomatonType
                 painter.setPen(haloPen(halo, HaloWidth));
                 painter.drawPath(path);
             }
-            drawArrow(painter, {g.arrow[0], g.arrow[2], g.arrow[3]}, active ? NewTransitionColor() : color::Stroke());
+            drawArrow(painter, {g.arrow[0], g.arrow[2], g.arrow[3]}, active ? color::NewTransition() : color::Stroke());
         }
     }
 
@@ -254,14 +259,14 @@ void paintAutomaton(QPainter &painter, const Automaton &automaton, AutomatonType
 
 void paintNewTransition(QPainter &painter, const QPointF &from, const QPointF &to)
 {
-    painter.setPen(strokePen(NewTransitionColor()));
+    painter.setPen(strokePen(color::NewTransition()));
     painter.drawLine(from, to);
     if (from == to)
         return;
     const double a = angle(from, to);
     const QPointF base = to - 10 * QPointF(std::cos(a), std::sin(a));
     const QPointF side = 7.5 * QPointF(std::cos(a - std::numbers::pi / 2), std::sin(a - std::numbers::pi / 2));
-    drawArrow(painter, {to, base + side, base - side}, NewTransitionColor());
+    drawArrow(painter, {to, base + side, base - side}, color::NewTransition());
 }
 
 QImage renderImage(const Automaton &automaton, AutomatonType type, double scale)
@@ -282,6 +287,7 @@ QImage renderImage(const Automaton &automaton, AutomatonType type, double scale)
 QByteArray renderSvg(const Automaton &automaton, AutomatonType type, const QString &title)
 {
     const LightColors light;
+    const QScopedValueRollback svg(writingSvg, true);
     const AutomatonGeometry geometry = automatonGeometry(automaton);
     const QRect bounds = contentBounds(automaton, geometry)
                              .adjusted(-ExportMargin, -ExportMargin, ExportMargin, ExportMargin)
@@ -307,6 +313,8 @@ QPixmap renderThumbnail(const Automaton &automaton, AutomatonType type, const QS
     QPixmap pixmap(size * devicePixelRatio);
     pixmap.setDevicePixelRatio(devicePixelRatio);
     pixmap.fill(color::Background());
+    QPainter painter(&pixmap);
+    paintGrid(painter, QRectF(QPointF(), size), 12);
     if (automaton.states.isEmpty())
         return pixmap;
     const auto [left, right] = std::minmax_element(automaton.states.cbegin(), automaton.states.cend(),
@@ -315,7 +323,6 @@ QPixmap renderThumbnail(const Automaton &automaton, AutomatonType type, const QS
                                                    [](const State &a, const State &b) { return a.y < b.y; });
     const QPointF centre((left->x + right->x) / 2, (top->y + bottom->y) / 2);
     const AutomatonGeometry geometry = automatonGeometry(automaton);
-    QPainter painter(&pixmap);
     painter.scale(0.4, 0.4);
     painter.translate(-centre * 0.75 + QPointF(264, 170));
     paintAutomaton(painter, automaton, type, geometry);

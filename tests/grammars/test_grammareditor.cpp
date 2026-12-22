@@ -271,7 +271,7 @@ private slots:
         const QImage image = RuleDiagram::toImage(rules, true, 2);
         QCOMPARE(image.size(), (RuleDiagram::sizeOf(rules, true) * 2).toSize());
         QCOMPARE(image.pixelColor(1, 1), QColor(Qt::white));
-        QCOMPARE(image.pixelColor(60, 50), QColor(0xF3, 0xD9, 0xFB));
+        QCOMPARE(image.pixelColor(60, 50), color::RuleBox.light());
         save(image, QStringLiteral("syntax_export.png"));
 
         GrammarEditor *editor = open(create(QStringLiteral("Images"), QStringLiteral("S -> a S b | EPSILON")));

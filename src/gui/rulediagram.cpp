@@ -45,28 +45,21 @@ constexpr qreal RowEnd = 66;           // space behind the last element
 constexpr qreal BubbleSize = 38;
 constexpr qreal BottomSpace = 100;
 
-const ThemeColor RuleColor{{0xF3, 0xD9, 0xFB}, {0x38, 0x2E, 0x3E}};
-const ThemeColor TerminalColor{{0xff, 0xf6, 0xc6}, {0x57, 0x4D, 0x22}};
-const ThemeColor NonterminalColor{{0xf1, 0xc6, 0xff}, {0x60, 0x40, 0x70}};
-const ThemeColor BubbleColor{{0xF9, 0xEC, 0xFD}, {0x4A, 0x3D, 0x52}};
+const ThemeColor RuleColor = color::RuleBox;
+const ThemeColor TerminalColor = color::TerminalBox;
+const ThemeColor NonterminalColor = color::NonterminalBox;
+const ThemeColor BubbleColor = color::AddBox;
 const ThemeColor SelectedAlternative{{255, 255, 255, 128}, {255, 255, 255, 30}};
 constexpr char16_t TrashGlyph = 0xf014;
 
 QFont baseFont(int pixelSize = 16, bool bold = false)
 {
-    QFont font(QStringLiteral("Roboto"));
-    font.setFamilies({QStringLiteral("Roboto"), QStringLiteral("Segoe UI"), QStringLiteral("sans-serif")});
-    font.setPixelSize(pixelSize);
-    font.setBold(bold);
-    return font;
+    return bodyFont(pixelSize, bold);
 }
 
 QFont typedTerminalFont()
 {
-    QFont font(QStringLiteral("Consolas"));
-    font.setStyleHint(QFont::Monospace);
-    font.setPixelSize(20);
-    return font;
+    return monoFont(19);
 }
 
 struct AlternativeLayout {
@@ -197,10 +190,9 @@ void drawRules(QPainter &painter, const QList<Rule> &rules, const Layout &layout
     painter.setRenderHint(QPainter::TextAntialiasing);
     for (int r = 0; r < rules.size(); ++r) {
         const RuleLayout &box = layout.rules[r];
-        painter.fillRect(box.rect.translated(1.5, 1.5), QColor(0, 0, 0, 45));
         painter.setPen(QPen(selection.rule == r ? color::Error() : color::Stroke(), 1));
         painter.setBrush(RuleColor());
-        painter.drawRect(box.rect.adjusted(0.5, 0.5, -0.5, -0.5));
+        painter.drawRoundedRect(box.rect.adjusted(0.5, 0.5, -0.5, -0.5), 8, 8);
         painter.setPen(color::Text());
         painter.setFont(baseFont(16, true));
         painter.drawText(box.name.adjusted(2, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine,
@@ -282,7 +274,7 @@ public:
     explicit AddPanel(RuleDiagram *diagram) : QFrame(diagram->viewport()), m_diagram(diagram)
     {
         setObjectName(QStringLiteral("addPanel"));
-        setThemedStyle(this, QStringLiteral("#addPanel { background: @SurfaceRaised; }"));
+        setThemedStyle(this, QStringLiteral("#addPanel { background: @SurfaceRaised; border: 1px solid @BorderStrong; border-radius: 12px; }"));
         setAttribute(Qt::WA_StyledBackground);
         auto *shadow = new QGraphicsDropShadowEffect(this);
         shadow->setBlurRadius(10);

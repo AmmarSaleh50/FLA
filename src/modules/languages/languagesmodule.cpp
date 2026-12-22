@@ -69,10 +69,12 @@ public:
         auto *outer = new QHBoxLayout(content);
         auto *column = new QWidget;
         column->setMaximumWidth(ContentWidth);
+        outer->addStretch(0);
         outer->addWidget(column, 1);
         outer->addStretch(0);
         body = new QVBoxLayout(column);
-        body->setSpacing(16);
+        body->setSpacing(18);
+        body->setContentsMargins(12, 22, 12, 22);
         setWidget(content);
     }
     RichText *addText(bool card)

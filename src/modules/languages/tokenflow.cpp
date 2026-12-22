@@ -18,6 +18,8 @@ QFont fontFor(const Token &token, const QFont &base)
 {
     if (token.text.startsWith(IconPrefix))
         return iconFont(18);
+    if (token.style == Token::Chip)
+        return monoFont(16);
     QFont font = base;
     font.setPixelSize(token.style == Token::Superscript || token.style == Token::Subscript ? 11 : 16);
     font.setItalic(token.style == Token::Italic);
@@ -34,7 +36,7 @@ QString shown(const Token &token)
 int widthOf(const Token &token, const QFont &base)
 {
     const int text = QFontMetrics(fontFor(token, base)).horizontalAdvance(shown(token));
-    return token.style == Token::Chip ? std::max(text, 9) + 9 : text;
+    return token.style == Token::Chip ? std::max(text, 9) + 13 : text;
 }
 
 } // namespace
@@ -132,9 +134,12 @@ void TokenFlow::paintEvent(QPaintEvent *)
         const Token &token = m_groups[item.group].tokens[item.token];
         if (token.style == Token::Chip) {
             const QRectF chip = QRectF(item.rect).adjusted(1.5, 3.5, -1.5, -3.5);
-            p.setPen(color::Weak());
+            // a cell of a tape, the thicker lower edge makes it look like a key
+            p.setPen(Qt::NoPen);
+            p.setBrush(item.group == m_hovered ? color::Accent() : color::BorderStrong());
+            p.drawRoundedRect(chip, 6, 6);
             p.setBrush(item.group == m_hovered ? color::SurfaceHover() : color::Surface());
-            p.drawRoundedRect(chip, 5, 5);
+            p.drawRoundedRect(chip.adjusted(1.5, 1.5, -1.5, -3), 5, 5);
         }
         p.setPen(color::Text());
         p.setFont(fontFor(token, font()));

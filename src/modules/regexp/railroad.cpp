@@ -13,17 +13,14 @@ namespace {
 
 constexpr double Spacing = 10;
 constexpr double Radius = 10;
-const ThemeColor AnchorColor{{0x6b, 0x66, 0x59}, {0x6b, 0x66, 0x59}};
-const ThemeColor EscapeColor{{0xba, 0xda, 0x55}, {0x4C, 0x61, 0x12}};
-const ThemeColor LiteralColor{Qt::white, {0x3E, 0x45, 0x4D}};
-const ThemeColor SetColor{{0xcb, 0xcb, 0xba}, {0x2C, 0x2F, 0x2A}};
+const ThemeColor AnchorColor = color::Header;
+const ThemeColor EscapeColor = color::EscapeBox;
+const ThemeColor LiteralColor = color::SurfaceRaised;
+const ThemeColor SetColor = color::SetBox;
 
 QFont textFont(int size, bool bold = false)
 {
-    QFont font(QStringLiteral("Segoe UI"));
-    font.setPixelSize(size);
-    font.setBold(bold);
-    return font;
+    return bodyFont(size, bold);
 }
 
 QSizeF textSize(const QString &text, const QFont &font)
@@ -342,7 +339,7 @@ public:
         p.setFont(textFont(12));
         p.drawText(QRectF(at, m_labelSize), Qt::AlignCenter | Qt::TextDontClip, m_label);
         const QPointF frame = at + QPointF(0, m_labelSize.height());
-        p.setPen(QPen(QColor(0xa0, 0xa0, 0xa0), 2, Qt::DashLine));
+        p.setPen(QPen(color::Weak(), 2, Qt::DashLine));
         p.setBrush(Qt::NoBrush);
         p.drawRoundedRect(QRectF(frame, m_frame), 3, 3);
         const QPointF item = frame + QPointF(Spacing, Spacing);
