@@ -1,11 +1,6 @@
 #include "mainwindow.h"
-#include "accountdialogs.h"
-#include "core/account.h"
-#include "core/api.h"
 #include "core/i18n.h"
-#include "core/sync.h"
 #include "gui/dialogs.h"
-#include "gui/sharing.h"
 #include "gui/theme.h"
 #include "homepage.h"
 #include "moduleicons.h"
@@ -34,9 +29,6 @@ namespace {
 constexpr char16_t InfoCircle = 0xf05a;
 constexpr char16_t Book = 0xf02d;
 constexpr int HeaderHeight = 80;
-constexpr int SynchronizeRetry = 500;
-constexpr int LogoutTimeout = 15000;
-constexpr int QuitTimeout = 5000;
 
 Module *createModule(ModuleId id, QWidget *parent)
 {
@@ -79,100 +71,7 @@ MainWindow::MainWindow()
     });
     connect(&I18n::instance(), &I18n::languageChanged, this, &MainWindow::retranslate);
     connect(&ThemeNotifier::instance(), &ThemeNotifier::changed, this, &MainWindow::themeChanged);
-    connect(&Navigator::instance(), &Navigator::weblinkRequested, this, &MainWindow::openWeblink);
-    connect(&Account::instance(), &Account::changed, this, &MainWindow::updateAccount);
-    connect(&Account::instance(), &Account::loggedIn, this, &MainWindow::synchronize);
     showModule(ModuleId::Home);
-    updateAccount();
-}
-
-void MainWindow::synchronize(bool otherUser)
-{
-    // the automatic login may finish at any time, open dialogs and running actions need their editor
-    const bool busy = !m_loginOpen
-        && (QApplication::activeModalWidget() || QApplication::activePopupWidget()
-            || QApplication::mouseButtons() != Qt::NoButton || Api::instance().isWaiting());
-    if (busy) {
-        QTimer::singleShot(SynchronizeRetry, this, [this, otherUser] { synchronize(otherUser); });
-        return;
-    }
-    exchangeItems([otherUser] {
-        const Sync::IdMap kept = otherUser ? Sync::instance().detach() : Sync::IdMap();
-        Sync::IdMap ids = Sync::instance().synchronize();
-        for (auto it = kept.cbegin(); it != kept.cend(); ++it)
-            ids.insert(it.key(), ids.value(it.value(), it.value()));
-        return ids;
-    });
-}
-
-void MainWindow::exchangeItems(const std::function<QHash<QString, QString>()> &action)
-{
-    for (Module *module : std::as_const(m_modules)) {
-        module->saveAll();
-        module->closeItems();
-    }
-    QHash<QString, QString> ids;
-    QString problem;
-    QApplication::setOverrideCursor(Qt::WaitCursor);
-    try {
-        ids = action();
-    } catch (const Error &error) {
-        problem = error.text;
-    }
-    for (Module *module : std::as_const(m_modules))
-        module->reopenItems(ids);
-    QApplication::restoreOverrideCursor();
-    if (!problem.isEmpty())
-        showError(this, problem);
-}
-
-void MainWindow::accountClicked()
-{
-    if (!Account::instance().isLoggedIn()) {
-        m_loginOpen = true;
-        showLogin(this);
-        m_loginOpen = false;
-        return;
-    }
-    showAccount(this, [this] {
-        exchangeItems([] {
-            Sync::instance().flush(LogoutTimeout);
-            return Sync::instance().detach();
-        });
-        Account::instance().logout();
-    });
-}
-
-void MainWindow::updateAccount()
-{
-    const Account &account = Account::instance();
-    m_accountButton->setText(account.user().name);
-    m_accountButton->setToolButtonStyle(account.isLoggedIn() ? Qt::ToolButtonTextBesideIcon : Qt::ToolButtonIconOnly);
-    m_accountButton->setToolTip(account.isLoggedIn() ? T("USERACCOUNT") : T("LOGIN"));
-}
-
-void MainWindow::resetPassword(const QString &link)
-{
-    m_loginOpen = true;
-    showResetPassword(this, link);
-    m_loginOpen = false;
-}
-
-void MainWindow::openWeblink(const QString &address)
-{
-    const std::optional<Weblink> link = parseWeblink(address);
-    if (!link) {
-        showError(this, T("ERRORS.WEBLINKNOTFOUND"));
-        return;
-    }
-    try {
-        const Item item = loadShared(link->storageKey, link->guid);
-        const ModuleId id =
-            link->storageKey == ItemStore::automata().key() ? ModuleId::Automata : ModuleId::Grammars;
-        showModule(id)->openShared(item);
-    } catch (const Error &error) {
-        showError(this, error.text);
-    }
 }
 
 QWidget *MainWindow::createHeader()
@@ -218,11 +117,6 @@ QWidget *MainWindow::createHeader()
     themes->addAction(action);
     m_paletteButton->setMenu(themes);
     row->insertWidget(row->indexOf(m_themeButton), m_paletteButton);
-    m_accountButton = iconButton(fa::User, QString());
-    m_accountButton->setObjectName(QStringLiteral("account"));
-    m_accountButton->setIcon(icon(fa::User, color::Chalk));
-    connect(m_accountButton, &QToolButton::clicked, this, &MainWindow::accountClicked);
-    row->addWidget(m_accountButton);
     updateThemeButton();
     m_languageButton = new QToolButton;
     m_languageButton->setPopupMode(QToolButton::InstantPopup);
@@ -278,7 +172,6 @@ void MainWindow::retranslate()
     updateThemeButton();
     // not while the menu is still calling the action that has changed the language
     QTimer::singleShot(0, this, &MainWindow::fillLanguageMenu);
-    updateAccount();
     showModule(m_current);
 }
 
@@ -329,8 +222,6 @@ void MainWindow::closeEvent(QCloseEvent *event)
 {
     for (Module *module : std::as_const(m_modules))
         module->saveAll();
-    if (Account::instance().isLoggedIn())
-        Sync::instance().flush(QuitTimeout); // the rest is sent after the next start
     event->accept();
 }
 

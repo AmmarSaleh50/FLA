@@ -337,7 +337,7 @@ private slots:
         QCOMPARE(i18n.languages(), QStringList({"EN", "DE", "FR"}));
         i18n.setLanguage(QStringLiteral("FR"));
         QCOMPARE(title->toolTip(), QStringLiteral("À propos"));
-        QCOMPARE(T("LOGIN"), QStringLiteral("Anmelden")); // German where there is no translation
+        QCOMPARE(T("SEARCH"), QStringLiteral("Suchen")); // German where there is no translation
         const QJsonObject file = QJsonDocument::fromJson(i18n.toJson(QStringLiteral("FR"))).object();
         QCOMPARE(file["BOOK"]["TITLE"].toString(), QStringLiteral("Langages formels"));
         i18n.setText(QStringLiteral("FR"), QStringLiteral("IMPRESS"), QString());

@@ -57,7 +57,6 @@ protected:
                        T("KFGEDIT.DELETEGRAMMARASK", {{QStringLiteral("NAME"), item.name.toHtmlEscaped()}}), T("DELETE"));
     }
 
-    QString publishTitle() const override { return T("KFGEDIT.PUBLISHTO"); }
     QString exportFileName(const Item &item) const override
     {
         return QStringLiteral("Grammar_") + item.name + QStringLiteral(".json");

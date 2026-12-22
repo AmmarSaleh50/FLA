@@ -82,7 +82,6 @@ protected:
     }
 
     QString cardBadge(const Item &item) const override { return shortTypeName(item.text("Type")); }
-    QString publishTitle() const override { return T("AUTOEDIT.PUBLISHTO"); }
     QString exportFileName(const Item &item) const override
     {
         return QStringLiteral("Automaton_%1.json").arg(item.name);

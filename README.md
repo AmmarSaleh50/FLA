@@ -78,12 +78,12 @@ The user interface is available in English and German.
 
 FLA began as a complete port of FLACI. The last version with the compiler module, which runs JavaScript, is in the history:
 [commit `0c56bbc`](https://github.com/AmmarSaleh50/FLA/tree/0c56bbc). The [comparison with the Electron version](https://github.com/AmmarSaleh50/FLA/blob/0c56bbc/benchmark/README.md)
-was measured with it. FLA takes 42 MB on disk, the complete port 57 MB and the Electron version 286 MB.
+was measured with it. FLA took 42 MB on disk, the complete port 57 MB and the Electron version 286 MB.
 
 ## Build
 
 FLA needs CMake 3.21, Ninja, a compiler with C++23 (GCC 13 or later) and Qt 6.5 or later with the modules Core, Gui, Widgets,
-Svg, Network and Test. The program contains no JavaScript and no JavaScript engine.
+Svg and Test. The program contains no JavaScript and no JavaScript engine.
 
 | System | Built and tested |
 |---|---|
@@ -235,11 +235,10 @@ steps in `linux.yml`. When a command of this section changes, change it there to
 
 ```
 fla [--module languages|regexp|grammars|automata] [--lang en|de]
-    [--storage file.json] [--server address] [--screenshot picture.png] [file.json | web link | password reset link]
+    [--storage file.json] [--screenshot picture.png] [file.json]
 ```
 
-`file.json` is an exported item that is opened in the module given with `--module`. A web link such as
-`https://flaci.com/Gxxxxxxxx` opens the published item. `--server ""` switches all network functions off.
+`file.json` is an exported item that is opened in the module given with `--module`.
 
 ## User interface
 
@@ -298,12 +297,14 @@ For changes to the source code:
   window calls `retranslate()` of every module for this.
 - Code that draws pictures for export creates a `LightColors` object first.
 
-## Account and published items
+## No connection to the internet
 
-The program uses the server of flaci.com like the original: login and registration, items stored in the account,
-the collection of published items, publishing, and web links. Nothing is sent before one of these functions is used.
-Changes made without a connection are kept and sent later. As in the original, the token of the login is stored in the
-storage file. The server itself is not part of the published source code of FLACI and therefore not of this port.
+FLA works completely offline. It has no network code, does not use the network module of Qt and sends nothing. Everything is
+stored on this computer. To share an item, save it as a file, which others open with the folder button.
+
+Unlike FLACI, it therefore has no accounts, no published items and no web links. Links to websites open in the browser, and only
+after a click. The version that used the server of flaci.com is in the history:
+[commit `5f0963d`](https://github.com/AmmarSaleh50/FLA/tree/5f0963d).
 
 ## Source code
 
@@ -317,9 +318,6 @@ storage file. The server itself is not part of the published source code of FLAC
 
 ## Tests
 
-`tests/app/test_online.cpp` tests accounts, synchronisation and publishing against a stand-in for the server
-(`fakeserver.h`). These functions have not been tested with a real account.
-
 The algorithms are compared with the original: the `.json` files in the test directories contain results of the original
 JavaScript, which the C++ tests have to reproduce. The scripts that recorded them are in [commit `0c56bbc`](https://github.com/AmmarSaleh50/FLA/tree/0c56bbc/tests). The user
 interface has Qt tests, and `tests/app` runs the whole program. With `FLACI_SCREENSHOTS=<directory>` most of them save
@@ -327,8 +325,6 @@ pictures of the user interface.
 
 ## Pages whose templates are missing in the original repository
 
-- **Password reset:** offered after requesting the email. The link from the email is pasted there or passed as command line
-  argument.
 - **Translation:** in the language menu. The original saves the texts on the web server for everyone. Here they are stored on
   this computer, used by the program and can be saved as a file, because the texts of this port differ from those of the
   website.
@@ -339,8 +335,7 @@ pictures of the user interface.
 Words with too many parse trees get a single one from an LALR(1) parser, as in the original. The original generates JavaScript
 for it, here the table is used directly. This also works for terminals containing `\`.
 
-The program uses the same storage file as the complete port. T-diagrams and compilers in it are kept, but not shown and
-not synchronised.
+The program uses the same storage file as the complete port. T-diagrams and compilers in it are kept, but not shown.
 
 ### Texts
 

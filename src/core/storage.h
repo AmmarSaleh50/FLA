@@ -35,7 +35,6 @@ struct Item {
 
     static Item fromJson(QJsonObject object);
 
-    QString guid() const { return text("GUID"); } ///< only set by the server
     QString text(const char *field) const { return extra.value(QLatin1String(field)).toString(); }
     void setText(const char *field, const QString &value) { extra.insert(QLatin1String(field), value); }
 };
@@ -54,10 +53,10 @@ public:
     void remove(const QString &id);
 
     const QString &key() const { return m_key; }
-    void put(const Item &item);              ///< inserts or replaces the item without telling the server
-    void write(const QList<Item> &items);    ///< replaces everything without telling the server
 
 private:
+    void write(const QList<Item> &items); ///< replaces everything
+
     QString m_key;
 };
 

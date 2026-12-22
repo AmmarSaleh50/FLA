@@ -1,7 +1,5 @@
 #include "storage.h"
 #include "js.h"
-#include "sync.h"
-
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -127,21 +125,9 @@ bool ItemStore::find(const QString &id, Item &item) const
 
 static QString now() { return QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm:ss")); }
 
-void ItemStore::put(const Item &item)
-{
-    QList<Item> all = items();
-    all.removeIf([&item](const Item &existing) { return existing.id == item.id; });
-    all.prepend(item);
-    write(all);
-}
-
 Item ItemStore::add(Item item)
 {
-    if (const std::optional<Item> created = Sync::instance().create(m_key, item)) {
-        put(*created);
-        return *created;
-    }
-    // these belong to the item at the server it was copied from
+    // fields of items from files of the FLACI website that belong to its server
     for (const char *field : {"GUID", "Owner", "Public", "PublishFolder"})
         item.extra.remove(QLatin1String(field));
     QList<Item> all = items();
@@ -163,7 +149,6 @@ void ItemStore::update(Item item)
             item.changed = now();
             existing = item;
             write(all);
-            Sync::instance().changed(m_key, item.id);
             return;
         }
     }
@@ -172,10 +157,8 @@ void ItemStore::update(Item item)
 void ItemStore::remove(const QString &id)
 {
     QList<Item> all = items();
-    if (all.removeIf([&id](const Item &item) { return item.id == id; }) > 0) {
+    if (all.removeIf([&id](const Item &item) { return item.id == id; }) > 0)
         write(all);
-        Sync::instance().removed(m_key, id);
-    }
 }
 
 } // namespace flaci

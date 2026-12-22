@@ -13,7 +13,7 @@ set(CMAKE_AUTORCC ON)
 # A subset can be chosen while working on a single module.
 set(FLACI_MODULES "automata;grammars;regexp;languages" CACHE STRING "Modules to build")
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Core Network Gui Widgets Svg Test)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Core Gui Widgets Svg Test)
 
 function(flaci_library name directory)
     file(GLOB sources CONFIGURE_DEPENDS ${directory}/*.cpp ${directory}/*.h)
@@ -23,7 +23,7 @@ function(flaci_library name directory)
     target_compile_options(${name} PRIVATE -Wall -Wextra)
 endfunction()
 
-flaci_library(flaci_core src/core Qt6::Core Qt6::Network)
+flaci_library(flaci_core src/core Qt6::Core)
 target_sources(flaci_core PRIVATE resources/flaci.qrc)
 flaci_library(flaci_gui src/gui flaci_core Qt6::Widgets Qt6::Svg)
 
@@ -66,8 +66,11 @@ install(CODE [[get_filename_component(CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREF
 install(TARGETS fla BUNDLE DESTINATION . RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 qt_finalize_target(fla) # collects the plugins to install
 if(WIN32) # the script of qt_generate_deploy_app_script fails in directories with spaces
+    if(Qt6_VERSION VERSION_GREATER_EQUAL 6.7) # an unused plugin for touch tables brings the network module of Qt
+        set(deploy_options "DEPLOY_TOOL_OPTIONS --skip-plugin-types generic,networkinformation,tls")
+    endif()
     qt_generate_deploy_script(TARGET fla OUTPUT_SCRIPT deploy_script
-        CONTENT "qt_deploy_runtime_dependencies(EXECUTABLE \"$<TARGET_FILE:fla>\" GENERATE_QT_CONF)")
+        CONTENT "qt_deploy_runtime_dependencies(EXECUTABLE \"$<TARGET_FILE:fla>\" GENERATE_QT_CONF ${deploy_options})")
 else()
     qt_generate_deploy_app_script(TARGET fla OUTPUT_SCRIPT deploy_script NO_UNSUPPORTED_PLATFORM_ERROR)
 endif()

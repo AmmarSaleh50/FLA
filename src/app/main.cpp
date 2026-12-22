@@ -1,10 +1,6 @@
-#include "core/account.h"
-#include "core/api.h"
 #include "core/i18n.h"
 #include "core/storage.h"
-#include "gui/sharing.h"
 #include "gui/theme.h"
-#include "accountdialogs.h"
 #include "appicon.h"
 #include "mainwindow.h"
 
@@ -34,18 +30,14 @@ int main(int argc, char **argv)
     const QCommandLineOption screenshotOption(QStringLiteral("screenshot"),
                                               QStringLiteral("Save a picture of the window and quit."),
                                               QStringLiteral("file"));
-    const QCommandLineOption serverOption(QStringLiteral("server"),
-                                          QStringLiteral("Address of the FLACI server, empty to stay offline."),
-                                          QStringLiteral("url"), QStringLiteral("https://flaci.com"));
-    parser.addOptions({moduleOption, storageOption, languageOption, screenshotOption, serverOption});
+    parser.addOptions({moduleOption, storageOption, languageOption, screenshotOption});
     parser.addPositionalArgument(QStringLiteral("file"),
-                                 QStringLiteral("JSON file to open in the module or a web link of an item"),
+                                 QStringLiteral("JSON file to open in the module"),
                                  QStringLiteral("[file]"));
     parser.process(application);
 
     if (parser.isSet(storageOption))
         Storage::instance().setFile(parser.value(storageOption));
-    Api::instance().setServer(parser.value(serverOption));
     applyTheme();
     applyAppIcon();
     if (parser.isSet(languageOption))
@@ -57,13 +49,8 @@ int main(int argc, char **argv)
                                                  {QStringLiteral("regexp"), ModuleId::RegExp},
                                                  {QStringLiteral("grammars"), ModuleId::Grammars},
                                                  {QStringLiteral("automata"), ModuleId::Automata}};
-    Account::instance().resume();
     const QString argument = parser.positionalArguments().value(0);
-    if (parseWeblink(argument))
-        window.openWeblink(argument);
-    else if (isResetLink(argument))
-        QTimer::singleShot(0, &window, [&window, argument] { window.resetPassword(argument); });
-    else if (modules.contains(parser.value(moduleOption))) {
+    if (modules.contains(parser.value(moduleOption))) {
         Module *module = window.showModule(modules.value(parser.value(moduleOption)));
         if (!argument.isEmpty())
             module->importFile(argument);

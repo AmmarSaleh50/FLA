@@ -25,9 +25,7 @@ class Navigator : public QObject {
 public:
     static Navigator &instance();
     void open(ModuleId module, const QString &itemId = {}) { emit requested(module, itemId); }
-    void openWeblink(const QString &address) { emit weblinkRequested(address); } ///< see parseWeblink()
 signals:
-    void weblinkRequested(const QString &address);
     void requested(flaci::gui::ModuleId module, const QString &itemId);
 };
 
@@ -38,11 +36,7 @@ public:
     virtual void activate() {}                      ///< the module becomes visible
     virtual void openItem(const QString &) {}       ///< opens a stored item in a tab
     virtual bool importFile(const QString &) { return false; } ///< opens a JSON file; false if unsupported
-    virtual void openShared(const Item &) {}        ///< opens a copy of an item from the server
     virtual void saveAll() {}                       ///< before the application quits
-    virtual void closeItems() {}                    ///< before the stored items are exchanged
-    /// Opens the items closed by closeItems() again, `ids` contains those with a new id.
-    virtual void reopenItems(const QHash<QString, QString> &) {}
     virtual void retranslate() {}                   ///< the language changed
 };
 

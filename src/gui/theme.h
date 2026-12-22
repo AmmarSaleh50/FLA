@@ -85,7 +85,7 @@ inline constexpr char16_t Search = 0xf002, Check = 0xf00c, Times = 0xf00d, Trash
     SearchPlus = 0xf00e, SearchMinus = 0xf010, Magic = 0xf0d0, Cog = 0xf013, Save = 0xf0c7, Picture = 0xf03e,
     Keyboard = 0xf11c, Table = 0xf0ce, Refresh = 0xf021, ArrowRight = 0xf061, ArrowLeft = 0xf060, Info = 0xf129,
     Question = 0xf128, Warning = 0xf071, Code = 0xf121, Comment = 0xf075,
-    Globe = 0xf0ac, Link = 0xf0c1, User = 0xf007, PaintBrush = 0xf1fc;
+    PaintBrush = 0xf1fc;
 } // namespace fa
 
 /// Flat button showing only an icon with a tooltip.

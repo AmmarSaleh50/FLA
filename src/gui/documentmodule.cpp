@@ -1,12 +1,8 @@
 #include "documentmodule.h"
-#include "core/account.h"
-#include "core/api.h"
 #include "core/i18n.h"
 #include "core/js.h"
-#include "core/sync.h"
 #include "chalk.h"
 #include "dialogs.h"
-#include "sharing.h"
 #include "theme.h"
 #include "core/enumerate.h"
 
@@ -184,9 +180,6 @@ DocumentModule::DocumentModule(const ItemStore &store, QWidget *parent)
     row->addWidget(m_downloadButton);
     m_openButton = iconButton(fa::FolderOpen, QString());
     row->addWidget(m_openButton);
-    m_collectionButton = iconButton(fa::Globe, QString());
-    m_collectionButton->setObjectName(QStringLiteral("collection"));
-    row->addWidget(m_collectionButton);
     layout->addWidget(bar);
 
     m_pages = new QStackedWidget;
@@ -208,7 +201,6 @@ DocumentModule::DocumentModule(const ItemStore &store, QWidget *parent)
     connect(m_search, &QLineEdit::textChanged, m_searchTimer, qOverload<>(&QTimer::start));
     connect(m_tabs, &QTabBar::currentChanged, this, &DocumentModule::selectTab);
     connect(m_createButton, &QToolButton::clicked, this, &DocumentModule::createItem);
-    connect(m_collectionButton, &QToolButton::clicked, this, &DocumentModule::showCollection);
     connect(m_openButton, &QToolButton::clicked, this, [this] {
         const QString path = QFileDialog::getOpenFileName(this, T("OPENFILE"), QString(), importFilter());
         if (!path.isEmpty())
@@ -230,106 +222,6 @@ void DocumentModule::createItem()
         attempt(this, [&] { openItem(m_store.add(item).id); });
 }
 
-void DocumentModule::showCollection()
-{
-    const CollectionChoice choice = askShared(
-        this, m_store.key(),
-        [this](const Item &item, const QSize &size) { return thumbnail(item, size, devicePixelRatioF()); },
-        [this](const Item &item) { return cardBadge(item); });
-    if (choice.item)
-        openShared(*choice.item);
-    else if (!choice.address.isEmpty())
-        Navigator::instance().openWeblink(choice.address);
-}
-
-void DocumentModule::openShared(const Item &shared)
-{
-    Item existing;
-    if (m_store.find(shared.id, existing)) { // the user's own item
-        openItem(existing.id);
-        return;
-    }
-    for (const Item &item : m_store.items()) {
-        if (shared.guid().isEmpty() || item.text("CreatedFrom") != shared.guid())
-            continue;
-        if (confirm(this, T("HINT"), T("ASKMAKEANOTHERCOPY"), T("MAKEANOTHERCOPY"), T("USEEXISTINGCOPY")))
-            break;
-        openItem(item.id);
-        return;
-    }
-    attempt(this, [&] {
-        Item copy = shared;
-        copy.setText("CreatedFrom", shared.guid());
-        prepareDuplicate(copy);
-        openItem(m_store.add(copy).id);
-    });
-}
-
-void DocumentModule::changePublication(const Item &item, bool published)
-{
-    if (published) {
-        if (!publish(this, publishTitle(), m_store.key(), item))
-            return;
-    } else if (!attempt(this, [&] {
-                   Api::instance().call(QStringLiteral("unpublish") + serverNames(m_store.key()).kind,
-                                        {{QStringLiteral("id"), item.id}});
-               })) {
-        return;
-    }
-    Item current;
-    if (m_store.find(item.id, current)) {
-        current.setText("Public", published ? QStringLiteral("1") : QStringLiteral("0"));
-        m_store.put(current);
-    }
-    for (DocumentEditor *editor : std::as_const(m_editors))
-        if (editor->item().id == item.id)
-            editor->m_item.setText("Public", current.text("Public"));
-    rebuildCards();
-}
-
-void DocumentModule::addServerActions(QMenu &menu, const Item &item)
-{
-    if (isLocalId(item.id))
-        return;
-    const auto current = [this, id = item.id] {
-        Item result;
-        m_store.find(id, result);
-        return result;
-    };
-    if (Account::instance().isLoggedIn() && Account::instance().user().publisher) {
-        const bool isPublic = item.extra.value(QLatin1String("Public")).toVariant().toInt() == 1;
-        menu.addAction(icon(fa::Globe), isPublic ? T("MENUUNPUBLISH") : T("MENUPUBLISH"), this,
-                       [this, current, isPublic] { changePublication(current(), !isPublic); });
-    }
-    if (!item.guid().isEmpty())
-        menu.addAction(icon(fa::Link), T("MENULINK"), this,
-                       [this, current] { showWeblink(this, weblink(m_store.key(), current())); });
-}
-
-void DocumentModule::closeItems()
-{
-    DocumentEditor *current = currentEditor();
-    m_closedCurrent = current ? current->item().id : QString();
-    m_closedItems.clear();
-    for (const DocumentEditor *editor : std::as_const(m_editors))
-        m_closedItems.append(editor->item().id);
-    while (!m_editors.isEmpty())
-        closeTab(int(m_editors.size()));
-}
-
-void DocumentModule::reopenItems(const QHash<QString, QString> &ids)
-{
-    rebuildCards();
-    for (const QString &id : std::as_const(m_closedItems))
-        openItem(ids.value(id, id));
-    m_tabs->setCurrentIndex(0);
-    const QString current = ids.value(m_closedCurrent, m_closedCurrent);
-    for (const auto [i, editor] : enumerate(std::as_const(m_editors)))
-        if (editor->item().id == current)
-            m_tabs->setCurrentIndex(i + 1);
-    m_closedItems.clear();
-}
-
 QString DocumentModule::importFilter() const { return QStringLiteral("JSON (*.json)"); }
 
 DocumentEditor *DocumentModule::currentEditor() const { return m_editors.value(m_tabs->currentIndex() - 1); }
@@ -347,7 +239,6 @@ void DocumentModule::retranslate()
     m_search->setPlaceholderText(T("SEARCH"));
     m_openButton->setToolTip(T("OPENFILE"));
     m_downloadButton->setToolTip(T("MENUDOWNLOAD"));
-    m_collectionButton->setToolTip(T("PUBLICCOLLECTION"));
     m_createButton->setText(createHint());
     for (DocumentEditor *editor : std::as_const(m_editors))
         editor->retranslate();
@@ -525,7 +416,6 @@ QWidget *DocumentModule::createCard(const Item &item)
     }));
     menu->addAction(icon(fa::Copy), T("MENUDUPLICATE"), this, withItem([this](Item current) {
         current.name += QStringLiteral(" (2)");
-        current.setText("CreatedFrom", current.guid());
         attempt(this, [&] {
             prepareDuplicate(current);
             m_store.add(current);
@@ -534,7 +424,7 @@ QWidget *DocumentModule::createCard(const Item &item)
     }));
     menu->addAction(icon(fa::Download), T("MENUDOWNLOAD"), this,
                     withItem([this](const Item &current) { download(current); }));
-    addServerActions(*menu, item);
+
     menu->addAction(icon(fa::Trash), T("MENUDELETE"), this, withItem([this](const Item &current) {
         if (!askDelete(current))
             return;

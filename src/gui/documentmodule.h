@@ -47,10 +47,7 @@ public:
     void activate() override;
     void openItem(const QString &itemId) override;
     bool importFile(const QString &path) override;
-    void openShared(const Item &shared) override;
     void saveAll() override;
-    void closeItems() override;
-    void reopenItems(const QHash<QString, QString> &ids) override;
     void retranslate() override;
 
 protected:
@@ -62,7 +59,6 @@ protected:
     virtual bool askNewItem(Item &item) = 0;                      ///< dialog; fills name, description, JSON
     virtual bool askChange(Item &item) = 0;                       ///< dialog for name and description
     virtual bool askDelete(const Item &item) = 0;
-    virtual QString publishTitle() const = 0;                     ///< e.g. T("KFGEDIT.PUBLISHTO")
     virtual QString exportFileName(const Item &item) const = 0;   ///< e.g. "Grammar_<Name>.json"
     virtual QJsonObject exportItem(const Item &item) const = 0;
     virtual Item importItem(const QJsonObject &object) = 0;       ///< throws Error if invalid
@@ -88,9 +84,6 @@ private:
     void selectTab(int index);
     void closeTab(int index);
     void createItem();
-    void showCollection();
-    void changePublication(const Item &item, bool published);
-    void addServerActions(QMenu &menu, const Item &item);
     void download(const Item &item);
 
     ItemStore m_store;
@@ -101,14 +94,11 @@ private:
     QWidget *m_cardArea;
     QLineEdit *m_search;
     QToolButton *m_openButton;
-    QToolButton *m_collectionButton;
     QToolButton *m_downloadButton;
     QToolButton *m_createButton;
     QTimer *m_searchTimer;
     QList<QWidget *> m_cards;
     QList<DocumentEditor *> m_editors; ///< editors[i] belongs to tab i + 1
-    QStringList m_closedItems;
-    QString m_closedCurrent;
 };
 
 } // namespace flaci::gui
