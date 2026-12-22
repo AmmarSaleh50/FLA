@@ -131,7 +131,7 @@ private:
         for (const QString &line : m_sample.split(QLatin1Char('\n'))) {
             const QString text = line.toHtmlEscaped().replace(QLatin1Char(' '), QStringLiteral("&nbsp;"));
             lines.append(tree && matcher.match(line).hasMatch()
-                             ? QStringLiteral("<b style='color:green'>%1</b>").arg(text)
+                             ? QStringLiteral("<b style='color:%1'>%2</b>").arg(color::Success().name(), text)
                              : text);
         }
         m_words->setText(lines.join(QStringLiteral("<br>")));
@@ -260,7 +260,7 @@ protected:
         if (!m_expression || !m_expression->match(text).hasMatch())
             return;
         QTextCharFormat format;
-        format.setForeground(QColor(0, 128, 0));
+        format.setForeground(color::Success());
         format.setFontWeight(QFont::Bold);
         setFormat(0, int(text.size()), format);
     }
@@ -297,7 +297,7 @@ public:
         first->addWidget(m_input);
         first->addWidget(m_switch);
         left->addLayout(first);
-        m_error = message(left, QStringLiteral("red"));
+        m_error = message(left, QStringLiteral("@Error"));
         m_compare = textButton(QString());
         left->addWidget(m_compare, 0, Qt::AlignLeft);
         m_secondRow = new QWidget;
@@ -311,8 +311,8 @@ public:
         secondInput->addWidget(m_second);
         secondInput->addWidget(m_closeSecond);
         second->addLayout(secondInput);
-        m_secondError = message(second, QStringLiteral("red"));
-        m_result = message(second, QStringLiteral("green"));
+        m_secondError = message(second, QStringLiteral("@Error"));
+        m_result = message(second, QStringLiteral("@Success"));
         m_result->setObjectName(QStringLiteral("comparison"));
         left->addWidget(m_secondRow);
         left->addStretch();
@@ -350,10 +350,10 @@ public:
 
         m_reference = richLabel();
         m_reference->setAlignment(Qt::AlignTop);
-        m_reference->setStyleSheet(QStringLiteral("background: white; padding: 10px;"));
+        setThemedStyle(m_reference, QStringLiteral("background: @Surface; padding: 10px;"));
         QScrollArea *sidebar = scrollPage(m_reference);
         sidebar->setFixedWidth(320);
-        sidebar->setStyleSheet(QStringLiteral("QScrollArea { background: white; border-left: 1px solid #ddd; }"));
+        setThemedStyle(sidebar, QStringLiteral("QScrollArea { background: @Surface; border-left: 1px solid @Border; }"));
         outer->addWidget(sidebar);
 
         m_timer.setSingleShot(true);
@@ -435,7 +435,7 @@ private:
     {
         auto *label = new QLabel;
         label->setWordWrap(true);
-        label->setStyleSheet(QStringLiteral("font-size: 12px; color: %1;").arg(color));
+        setThemedStyle(label, QStringLiteral("font-size: 12px; color: %1;").arg(color));
         layout->addWidget(label);
         return label;
     }
@@ -489,7 +489,7 @@ private:
             m_secondError->setText(T("REGEXPEDIT.ISNOTREGULAR"));
             return;
         }
-        m_result->setStyleSheet(QStringLiteral("font-size: 12px; color: %1;").arg(equal ? "green" : "red"));
+        setThemedStyle(m_result, QStringLiteral("font-size: 12px; color: %1;").arg(equal ? "@Success" : "@Error"));
         m_result->setText(equal ? T("REGEXPEDIT.EQUALREGEXP") : T("REGEXPEDIT.NOTEQUALREGEXP"));
     }
 

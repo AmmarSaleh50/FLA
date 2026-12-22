@@ -34,7 +34,7 @@ const QString Epsilon = QStringLiteral("ε");
 QLabel *caption(const QString &text)
 {
     auto *label = new QLabel(text);
-    label->setStyleSheet(QStringLiteral("font-size: 12px; color: rgba(0,0,0,0.54);"));
+    setThemedStyle(label, QStringLiteral("font-size: 12px; color: @Caption;"));
     return label;
 }
 
@@ -96,7 +96,7 @@ QWidget *outputField(QLineEdit *edit, const QStringList &symbols, const std::fun
 Popup::Popup(AutomatonDocument *document, QWidget *parent) : QFrame(parent), m_document(document)
 {
     setObjectName(QStringLiteral("popup"));
-    setStyleSheet(QStringLiteral("#popup { background: white; }"));
+    setThemedStyle(this, QStringLiteral("#popup { background: @SurfaceRaised; }"));
     auto *shadow = new QGraphicsDropShadowEffect(this);
     shadow->setBlurRadius(12);
     shadow->setOffset(0, 2);
@@ -253,7 +253,7 @@ void TransitionPopup::rebuild()
     area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     area->setWidgetResizable(true);
     list->setObjectName(QStringLiteral("labels"));
-    area->setStyleSheet(QStringLiteral("QScrollArea, #labels { background: white; }"));
+    setThemedStyle(area, QStringLiteral("QScrollArea, #labels { background: @SurfaceRaised; }"));
     area->setWidget(list);
     const QSize size = list->sizeHint();
     area->setFixedSize(size.width() + (size.height() > MaxListHeight ? 12 : 0), std::min(size.height(), MaxListHeight));
@@ -261,7 +261,7 @@ void TransitionPopup::rebuild()
 
     auto *line = new QFrame;
     line->setFixedHeight(1);
-    line->setStyleSheet(QStringLiteral("background: #eee;"));
+    setThemedStyle(line, QStringLiteral("background: @Divider;"));
     layout->addWidget(line);
     if (plain && m_document->automaton().alphabet.size() > 3) {
         auto *row = new QHBoxLayout;
@@ -310,7 +310,7 @@ QWidget *TransitionPopup::createSymbolButtons(const Transition &transition)
         button->setObjectName(QStringLiteral("symbol_") + symbol);
         button->setMinimumWidth(60);
         if (!transition.hasPlain(symbol))
-            button->setStyleSheet(QStringLiteral("background: #f3f3f3; color: #212121;"));
+            setThemedStyle(button, QStringLiteral("background: @SurfaceDim; color: @Text;"));
         connect(button, &QPushButton::clicked, this, [this, symbol] {
             m_document->toggleSymbol(m_transition, symbol);
             scheduleRebuild();

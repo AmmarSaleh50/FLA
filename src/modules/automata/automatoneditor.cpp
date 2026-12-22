@@ -50,7 +50,7 @@ constexpr char16_t InfoCircle = 0xf05a, PlusCircle = 0xf055, LongArrow = 0xf178,
                    Industry = 0xf275, ExternalLink = 0xf08e, QuestionCircle = 0xf059;
 
 /// Arrow pointing to the upper right.
-QIcon transitionIcon(const QColor &colour)
+QIcon transitionIcon(const ThemeColor &colour)
 {
     constexpr int Size = 64;
     QPixmap pixmap(Size, Size);
@@ -59,7 +59,7 @@ QIcon transitionIcon(const QColor &colour)
     painter.translate(Size / 2.0, Size / 2.0);
     painter.rotate(-45);
     painter.setFont(iconFont(Size));
-    painter.setPen(colour);
+    painter.setPen(colour());
     painter.drawText(QRect(-Size, -Size, 2 * Size, 2 * Size), Qt::AlignCenter, QString(QChar(LongArrow)));
     return QIcon(pixmap);
 }
@@ -214,10 +214,10 @@ QWidget *AutomatonEditor::createToolBar()
     auto *bar = new QWidget;
     bar->setObjectName(QStringLiteral("toolBar"));
     bar->setFixedHeight(ToolBarHeight);
-    bar->setStyleSheet(QStringLiteral("#toolBar { background: rgb(2,119,189); }"
+    setThemedStyle(bar, QStringLiteral("#toolBar { background: @ToolBar; }"
                                       "QToolButton { color: white; padding: 4px 8px; }"
                                       "QToolButton:hover { background: rgba(255,255,255,0.15); }"
-                                      "QToolButton:checked { background: transparent; color: rgb(255,171,0); }"
+                                      "QToolButton:checked { background: transparent; color: @Accent; }"
                                       "QToolButton:disabled { color: rgba(255,255,255,0.3); }"));
     auto *row = new QHBoxLayout(bar);
     row->setContentsMargins(8, 0, 8, 0);
@@ -362,7 +362,7 @@ QWidget *AutomatonEditor::createWorkArea()
 
     m_side = new QWidget;
     m_side->setObjectName(QStringLiteral("side"));
-    m_side->setStyleSheet(QStringLiteral("#side { background: white; border-right: 1px solid #ccc; }"));
+    setThemedStyle(m_side, QStringLiteral("#side { background: @Surface; border-right: 1px solid @BorderStrong; }"));
     m_side->setFixedWidth(SideWidth);
     auto *side = new QVBoxLayout(m_side);
     side->setContentsMargins(0, 0, 1, 0);
@@ -391,7 +391,7 @@ QWidget *AutomatonEditor::createWorkArea()
 
     m_tracePanel = new QWidget;
     m_tracePanel->setObjectName(QStringLiteral("trace"));
-    m_tracePanel->setStyleSheet(QStringLiteral("#trace { background: white; border-top: 1px solid #ccc; }"));
+    setThemedStyle(m_tracePanel, QStringLiteral("#trace { background: @Surface; border-top: 1px solid @BorderStrong; }"));
     auto *trace = new QVBoxLayout(m_tracePanel);
     trace->setContentsMargins(8, 6, 0, 0);
     trace->setSpacing(6);
@@ -419,7 +419,7 @@ QWidget *AutomatonEditor::createWorkArea()
     connect(canvas, &Canvas::backgroundPressed, this, &AutomatonEditor::closePopups);
     connect(canvas, &Canvas::hint, this, &AutomatonEditor::showHint);
     connect(canvas, &Canvas::transitionModeChanged, this,
-            [this](bool on) { m_transitionButton->setIcon(transitionIcon(on ? color::Accent : QColor(Qt::white))); });
+            [this](bool on) { m_transitionButton->setIcon(transitionIcon(on ? color::Accent : ThemeColor(Qt::white))); });
     connect(m_simulationPanel, &SimulationPanel::startRequested, this, &AutomatonEditor::startSimulation);
     connect(m_simulationPanel, &SimulationPanel::restartRequested, this,
             [this] { guarded([this] { m_player->restart(); }); });
@@ -437,7 +437,7 @@ void AutomatonEditor::showSidePage(int page)
     m_side->setVisible(page != NoPage);
     m_definition->setVisible(page == DefinitionPage);
     m_alphabets->setVisible(page == AlphabetPage);
-    m_sideButtons[DefinitionPage]->setIcon(icon(InfoCircle, page == DefinitionPage ? color::Accent : QColor(Qt::white)));
+    m_sideButtons[DefinitionPage]->setIcon(icon(InfoCircle, page == DefinitionPage ? color::Accent : ThemeColor(Qt::white)));
     for (const auto [i, button] : std::views::enumerate(std::as_const(m_sideButtons)))
         button->setChecked(i == page);
 }
@@ -448,7 +448,7 @@ void AutomatonEditor::setSimulationVisible(bool visible)
     m_simulationPanel->setVisible(visible);
     m_tracePanel->setVisible(visible);
     m_simulationButton->setChecked(visible);
-    m_simulationButton->setIcon(icon(fa::Play, visible ? color::Accent : QColor(Qt::white)));
+    m_simulationButton->setIcon(icon(fa::Play, visible ? color::Accent : ThemeColor(Qt::white)));
     if (!visible)
         m_player->clear();
     updatePlaying();

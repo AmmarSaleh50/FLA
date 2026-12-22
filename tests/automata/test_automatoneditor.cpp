@@ -430,6 +430,34 @@ private slots:
         for (const char *type : {"DEA", "NEA", "MEALY", "MOORE", "DKA", "NKA", "TM"})
             QTest::newRow(type) << QString::fromLatin1(type);
     }
+    void darkTheme()
+    {
+        for (const char *type : {"DEA", "NKA", "TM"}) {
+            gui::setThemeMode(gui::ThemeMode::Light);
+            open(type, sample(QString::fromLatin1(type)).constData());
+            const QImage image = renderImage(automaton(), document()->type(), 1);
+            const QByteArray svg = renderSvg(automaton(), document()->type(), QString());
+
+            gui::setThemeMode(gui::ThemeMode::Dark); // with an open editor
+            const QImage dark = canvas()->grab().toImage();
+            QCOMPARE(dark.pixelColor(1, 1), gui::color::Background.dark);
+            // exported pictures are for documents and stay light
+            QCOMPARE(renderImage(automaton(), document()->type(), 1), image);
+            QCOMPARE(renderSvg(automaton(), document()->type(), QString()), svg);
+
+            document()->setInput({QStringLiteral("a"), QStringLiteral("b")});
+            m_editor->setSimulationVisible(true);
+            m_editor->startSimulation();
+            clickAt(document()->geometry()[0][0].text);
+            QVERIFY(m_editor->findChild<TransitionPopup *>());
+            grab(*m_editor, QStringLiteral("dark_%1.png").arg(QLatin1String(type)));
+        }
+        open("NEA", OddA);
+        DeltaTable table(document());
+        grab(table, QStringLiteral("dark_table.png"));
+        gui::setThemeMode(gui::ThemeMode::Light);
+    }
+
     void allTypesCanBeShown()
     {
         QFETCH(QString, type);
@@ -535,6 +563,12 @@ private:
             a.states.append(last);
         }
         return a.toJsonString().toUtf8();
+    }
+    static void grab(QWidget &widget, const QString &name)
+    {
+        const QString directory = qEnvironmentVariable("FLACI_SCREENSHOTS");
+        if (!directory.isEmpty())
+            widget.grab().save(directory + QLatin1Char('/') + name);
     }
     bool pressMenuEntry(const QString &key)
     {

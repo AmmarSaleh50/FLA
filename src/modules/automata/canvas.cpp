@@ -320,7 +320,7 @@ void Canvas::mouseReleaseEvent(QMouseEvent *event)
 void Canvas::paintEvent(QPaintEvent *)
 {
     QPainter painter(this);
-    painter.fillRect(rect(), gui::color::Background);
+    painter.fillRect(rect(), gui::color::Background());
     painter.scale(m_zoom / 100.0, m_zoom / 100.0);
     painter.translate(-m_origin);
     paintAutomaton(painter, m_document->automaton(), m_document->type(), m_document->geometry(), m_highlight,
@@ -330,8 +330,8 @@ void Canvas::paintEvent(QPaintEvent *)
     const State *source = m_document->automaton().stateById(m_newSource);
     if (m_createsState) {
         painter.setOpacity(0.5);
-        painter.setPen(QPen(gui::color::Stroke, 2));
-        painter.setBrush(Qt::white);
+        painter.setPen(QPen(gui::color::Stroke(), 2));
+        painter.setBrush(gui::color::SurfaceRaised());
         painter.drawEllipse(m_newEnd, source->radius, source->radius);
         painter.setOpacity(1);
     }
@@ -366,12 +366,14 @@ void ZoomBar::setZoom(int percent)
 
 void ZoomBar::paintEvent(QPaintEvent *)
 {
+    static const gui::ThemeColor CurrentZoom{{0xcc, 0xcc, 0xcc}, {0x8A, 0x90, 0x96}};
+    static const gui::ThemeColor OtherZoom{Qt::white, {0x3E, 0x43, 0x49}};
     QPainter painter(this);
     for (int i = 0; i < 6; ++i) {
         const int percent = (i + 1) * 25;
         const int barHeight = BarWidth * percent / 100;
         painter.fillRect(i * BarStep, height() - barHeight, BarWidth, barHeight,
-                         percent == m_zoom ? QColor(0xcc, 0xcc, 0xcc) : QColor(Qt::white));
+                         percent == m_zoom ? CurrentZoom() : OtherZoom());
     }
 }
 

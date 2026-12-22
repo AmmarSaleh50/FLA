@@ -1,4 +1,5 @@
 #include "wordview.h"
+#include "gui/theme.h"
 
 #include <QMouseEvent>
 #include <QPainter>
@@ -71,7 +72,7 @@ void WordView::paintEvent(QPaintEvent *)
     const QList<QRect> rects = layoutSymbols(width());
     for (int i = 0; i < rects.size(); ++i) {
         if (i == m_hovered)
-            painter.fillRect(rects[i], QColor(0, 0, 0, 26));
+            painter.fillRect(rects[i], gui::color::Hover());
         painter.drawText(rects[i], Qt::AlignCenter, m_word[i]);
     }
 }

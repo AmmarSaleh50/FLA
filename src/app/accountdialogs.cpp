@@ -44,7 +44,7 @@ public:
         QList<QLineEdit *> edits;
         for (const Field &field : fields) {
             auto *label = new QLabel(T(field.label));
-            label->setStyleSheet(QStringLiteral("font-size: 12px; color: rgba(0,0,0,0.54);"));
+            setThemedStyle(label, QStringLiteral("font-size: 12px; color: @Caption;"));
             column->addWidget(label);
             auto *edit = new QLineEdit(field.value);
             edit->setObjectName(QString::fromLatin1(field.label));
@@ -61,7 +61,7 @@ public:
         error->setTextFormat(Qt::PlainText);
         error->setWordWrap(true);
         error->setAlignment(Qt::AlignCenter);
-        error->setStyleSheet(QStringLiteral("color: red;"));
+        setThemedStyle(error, QStringLiteral("color: @Error;"));
         error->hide();
         column->addWidget(error);
 

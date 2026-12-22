@@ -45,10 +45,11 @@ constexpr qreal RowEnd = 66;           // space behind the last element
 constexpr qreal BubbleSize = 38;
 constexpr qreal BottomSpace = 100;
 
-const QColor RuleColor(0xF3, 0xD9, 0xFB);
-const QColor TerminalColor(0xff, 0xf6, 0xc6);
-const QColor NonterminalColor(0xf1, 0xc6, 0xff);
-const QColor BubbleColor(0xF9, 0xEC, 0xFD);
+const ThemeColor RuleColor{{0xF3, 0xD9, 0xFB}, {0x38, 0x2E, 0x3E}};
+const ThemeColor TerminalColor{{0xff, 0xf6, 0xc6}, {0x57, 0x4D, 0x22}};
+const ThemeColor NonterminalColor{{0xf1, 0xc6, 0xff}, {0x60, 0x40, 0x70}};
+const ThemeColor BubbleColor{{0xF9, 0xEC, 0xFD}, {0x4A, 0x3D, 0x52}};
+const ThemeColor SelectedAlternative{{255, 255, 255, 128}, {255, 255, 255, 30}};
 constexpr char16_t TrashGlyph = 0xf014;
 
 QFont baseFont(int pixelSize = 16, bool bold = false)
@@ -158,7 +159,7 @@ void drawConnections(QPainter &painter, const AlternativeLayout &row, bool first
 {
     painter.save();
     painter.setPen(Qt::NoPen);
-    painter.setBrush(color::Stroke);
+    painter.setBrush(color::Stroke());
     const qreal y = row.rect.top() + LineOffset;
     if (first) {
         drawLine(painter, row.rect.left() - Indent, row.rect.right() + 40, y);
@@ -177,14 +178,14 @@ void drawConnections(QPainter &painter, const AlternativeLayout &row, bool first
 
 void drawElement(QPainter &painter, const QRectF &rect, const Symbol &symbol, bool typedTerminals, bool selected)
 {
-    painter.setPen(QPen(selected ? QColor(Qt::red) : color::Stroke, 1));
-    painter.setBrush(symbol.nonterminal ? NonterminalColor : TerminalColor);
+    painter.setPen(QPen(selected ? color::Error() : color::Stroke(), 1));
+    painter.setBrush(symbol.nonterminal ? NonterminalColor() : TerminalColor());
     const QRectF box = rect.adjusted(0.5, 0.5, -0.5, -0.5);
     if (symbol.nonterminal)
         painter.drawRect(box);
     else
         painter.drawRoundedRect(box, 10, 10);
-    painter.setPen(QColor(0x21, 0x21, 0x21));
+    painter.setPen(color::Text());
     painter.setFont(!symbol.nonterminal && typedTerminals ? typedTerminalFont() : baseFont(16, true));
     painter.drawText(rect, Qt::AlignCenter | Qt::TextSingleLine, symbol.name);
 }
@@ -197,16 +198,16 @@ void drawRules(QPainter &painter, const QList<Rule> &rules, const Layout &layout
     for (int r = 0; r < rules.size(); ++r) {
         const RuleLayout &box = layout.rules[r];
         painter.fillRect(box.rect.translated(1.5, 1.5), QColor(0, 0, 0, 45));
-        painter.setPen(QPen(selection.rule == r ? QColor(Qt::red) : color::Stroke, 1));
-        painter.setBrush(RuleColor);
+        painter.setPen(QPen(selection.rule == r ? color::Error() : color::Stroke(), 1));
+        painter.setBrush(RuleColor());
         painter.drawRect(box.rect.adjusted(0.5, 0.5, -0.5, -0.5));
-        painter.setPen(QColor(0x21, 0x21, 0x21));
+        painter.setPen(color::Text());
         painter.setFont(baseFont(16, true));
         painter.drawText(box.name.adjusted(2, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine,
                          rules[r].name);
         for (int a = 0; a < box.alternatives.size(); ++a) {
             if (selection.rule == r && selection.alternative == a)
-                painter.fillRect(box.alternatives[a].rect, QColor(255, 255, 255, 128));
+                painter.fillRect(box.alternatives[a].rect, SelectedAlternative());
         }
         for (int a = int(box.alternatives.size()) - 1; a >= 0; --a)
             drawConnections(painter, box.alternatives[a], a == 0);
@@ -281,7 +282,7 @@ public:
     explicit AddPanel(RuleDiagram *diagram) : QFrame(diagram->viewport()), m_diagram(diagram)
     {
         setObjectName(QStringLiteral("addPanel"));
-        setStyleSheet(QStringLiteral("#addPanel { background: white; }"));
+        setThemedStyle(this, QStringLiteral("#addPanel { background: @SurfaceRaised; }"));
         setAttribute(Qt::WA_StyledBackground);
         auto *shadow = new QGraphicsDropShadowEffect(this);
         shadow->setBlurRadius(10);
@@ -312,7 +313,7 @@ public:
         constexpr int margin = 10;
 
         auto *title = new QLabel(T("KFGEDIT.ADDELEMENT").toUpper(), this);
-        title->setStyleSheet(QStringLiteral("font-size: 11px; color: rgba(0,0,0,0.54);"));
+        setThemedStyle(title, QStringLiteral("font-size: 11px; color: @Caption;"));
         title->move(margin, 8);
         title->show();
 
@@ -438,7 +439,7 @@ public:
         setFocusPolicy(Qt::ClickFocus);
         m_editor = new QLineEdit(this);
         m_editor->setObjectName(QStringLiteral("nameEditor"));
-        m_editor->setStyleSheet(QStringLiteral("background: white; border: none; padding: 0 2px;"));
+        setThemedStyle(m_editor, QStringLiteral("background: @Surface; border: none; padding: 0 2px;"));
         m_editor->hide();
         m_renameTimer.setSingleShot(true);
         m_renameTimer.setInterval(RenameDelay);
@@ -466,7 +467,7 @@ public:
         static const QRegularExpression ruleName(QStringLiteral("[^\\s|]*"));
         m_editor->setValidator(terminal ? nullptr : new QRegularExpressionValidator(ruleName, m_editor));
         m_editor->setFont(terminal ? typedTerminalFont() : baseFont(16, true));
-        m_editor->setStyleSheet(QStringLiteral("background: white; border: none; padding: 0 2px; font: %1;")
+        setThemedStyle(m_editor, QStringLiteral("background: @Surface; border: none; padding: 0 2px; font: %1;")
                                     .arg(terminal ? QStringLiteral("20px Consolas, monospace")
                                                   : QStringLiteral("bold 16px Roboto, 'Segoe UI'")));
         m_editor->setAlignment(terminal ? Qt::AlignCenter : Qt::AlignLeft);
@@ -498,7 +499,7 @@ protected:
     void paintEvent(QPaintEvent *) override
     {
         QPainter painter(this);
-        painter.fillRect(rect(), color::Background);
+        painter.fillRect(rect(), color::Background());
         drawRules(painter, d.rules, d.layout, d.options.editableTerminals, d.selection);
         drawControls(painter);
         if (m_dragging)
@@ -617,20 +618,20 @@ private:
             painter.setFont(iconFont(size));
             painter.drawText(rect, Qt::AlignCenter, QString(QChar(glyph)));
         };
-        const QColor dark(0x21, 0x21, 0x21);
+        const QColor dark = color::Text();
         const QRectF bubble = controlRect(Control::AddElement);
         if (!bubble.isEmpty() && !m_dragging) {
             painter.setPen(Qt::NoPen);
-            painter.setBrush(BubbleColor);
+            painter.setBrush(BubbleColor());
             painter.drawRoundedRect(bubble, 3, 3);
-            drawGlyph(bubble, fa::Plus, 14, color::PrimaryLight);
+            drawGlyph(bubble, fa::Plus, 14, color::PrimaryLight());
         }
         drawGlyph(controlRect(Control::DeleteRule), TrashGlyph, 18, dark);
         drawGlyph(controlRect(Control::DeleteAlternative), TrashGlyph, 14, dark);
         drawGlyph(controlRect(Control::DeleteElement), TrashGlyph, 12, dark);
         const QRectF add = controlRect(Control::AddAlternative);
         if (!add.isEmpty()) {
-            painter.setPen(color::PrimaryDark);
+            painter.setPen(color::PrimaryDark());
             painter.setFont(baseFont(11, true));
             painter.drawText(add, Qt::AlignCenter, addAlternativeText());
         }
@@ -767,7 +768,7 @@ private:
             const QRectF rule = last ? d.layout.rules.last().rect : d.layout.rules[m_target.rule].rect;
             marker = {rule.left(), last ? rule.bottom() + 8 : rule.top() - 12, rule.width(), 4};
         }
-        painter.fillRect(marker, color::Primary);
+        painter.fillRect(marker, color::Primary());
         painter.setOpacity(0.7);
         painter.drawPixmap(m_mouse - m_ghostOffset, m_ghost);
         painter.setOpacity(1);
@@ -1047,6 +1048,7 @@ void RuleDiagram::paintRules(QPainter &painter, const QList<Rule> &rules, bool e
 
 QImage RuleDiagram::toImage(const QList<Rule> &rules, bool editableTerminals, qreal scale)
 {
+    const LightColors light;
     const Layout layout(rules, editableTerminals);
     QImage image((layout.size * scale).toSize().expandedTo({1, 1}), QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::white);

@@ -175,7 +175,7 @@ private:
             m_alphabetFlows.append(addChoice(page->body, m_alphabetGroup, i));
         m_alphabetGroup->button(m_selected)->setChecked(true);
         m_userCaption = new QLabel;
-        m_userCaption->setStyleSheet(QStringLiteral("font-size: 12px; color: rgba(0,0,0,0.54); margin-left: 35px;"));
+        setThemedStyle(m_userCaption, QStringLiteral("font-size: 12px; color: @Caption; margin-left: 35px;"));
         page->body->addWidget(m_userCaption);
         m_userInput = new QLineEdit(m_userAlphabet.join(QStringLiteral(", ")));
         m_userInput->setObjectName(QStringLiteral("userAlphabet"));

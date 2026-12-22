@@ -16,7 +16,7 @@ const QString Epsilon = QStringLiteral("ɛ"); // as in the sets returned by chec
 QString coloured(const QString &text, bool nonterminal)
 {
     return QStringLiteral("<span style='color:%1'>%2</span>")
-        .arg(nonterminal ? QStringLiteral("#ff5500") : QStringLiteral("blue"), text.toHtmlEscaped());
+        .arg(nonterminal ? color::Nonterminal().name() : color::Terminal().name(), text.toHtmlEscaped());
 }
 
 QString symbolsHtml(const QList<Symbol> &symbols)
@@ -40,12 +40,12 @@ QString function(const char *name, const QString &argument)
     return QStringLiteral("<b>%1</b>( %2 )").arg(QLatin1String(name), argument);
 }
 
-QString glyph(char16_t code, const char *colour)
+QString glyph(char16_t code, const ThemeColor &colour)
 {
     return QStringLiteral("<span style=\"font-family:'%1'; color:%2\">%3</span>&nbsp;")
-        .arg(iconFont(14).family(), QLatin1String(colour), QString(QChar(code)));
+        .arg(iconFont(14).family(), colour().name(), QString(QChar(code)));
 }
-QString failure() { return glyph(0xf0e7, "red"); }
+QString failure() { return glyph(0xf0e7, color::Error); }
 
 /// Elements occurring in both lists, in sorted order.
 QStringList intersection(const QStringList &first, const QStringList &second)
@@ -111,9 +111,10 @@ QString secondRequirement(const LL1Rule &rule)
 
 QString ll1Html(const LL1Result &result)
 {
+    static const ThemeColor HeadColor{{0xC3, 0xE0, 0xF1}, {0x2B, 0x44, 0x55}};
     const auto summary = [](bool ok, const char *yes, const char *no) {
         return QStringLiteral("<h4 style='margin:4px 0'>%1%2</h4>")
-            .arg(ok ? glyph(fa::Check, "green") : failure(), T(ok ? yes : no));
+            .arg(ok ? glyph(fa::Check, color::Success) : failure(), T(ok ? yes : no));
     };
     QString html = summary(result.f1, "KFGEDIT.LL1.F1OK", "KFGEDIT.LL1.F1NOTOK")
         + summary(result.f2, "KFGEDIT.LL1.F2OK", "KFGEDIT.LL1.F2NOTOK");
@@ -122,11 +123,11 @@ QString ll1Html(const LL1Result &result)
         for (const LL1Alternative &alternative : rule.alternatives)
             alternatives.append(symbolsHtml(alternative.symbols));
         html += QStringLiteral("<table width='100%' cellspacing='0' cellpadding='8' border='1' "
-                               "style='border-collapse:collapse; border-color:#dddddd; margin-top:16px'>"
-                               "<tr><td style='background:#C3E0F1'>%1 → %2</td></tr>"
+                               "style='border-collapse:collapse; border-color:%5; margin-top:16px'>"
+                               "<tr><td style='background:%6'>%1 → %2</td></tr>"
                                "<tr><td>%3</td></tr><tr><td>%4</td></tr></table>")
                     .arg(coloured(rule.name, true), alternatives.join(QStringLiteral(" | ")), firstRequirement(rule),
-                         secondRequirement(rule));
+                         secondRequirement(rule), color::Border().name(), HeadColor().name());
     }
     return html;
 }

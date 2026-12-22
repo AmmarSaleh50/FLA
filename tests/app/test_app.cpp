@@ -59,6 +59,39 @@ private slots:
         }
     }
 
+    void darkMode()
+    {
+        auto *button = m_window->findChild<QToolButton *>(QStringLiteral("theme"));
+        QVERIFY(button);
+        setThemeMode(ThemeMode::Light);
+        QVERIFY(!isDarkTheme());
+        QCOMPARE(button->toolTip(), T("DARKMODE"));
+        button->click();
+        QVERIFY(isDarkTheme());
+        QCOMPARE(button->toolTip(), T("LIGHTMODE"));
+        QCOMPARE(Storage::instance().value(QStringLiteral("theme")), QStringLiteral("dark"));
+        for (ModuleId id : {ModuleId::Home, ModuleId::Languages, ModuleId::RegExp, ModuleId::Grammars,
+                            ModuleId::Automata}) {
+            Module *module = m_window->showModule(id);
+            grab(*m_window, QStringLiteral("app_dark_%1.png").arg(int(id)));
+            // a forgotten colour would leave light areas; most of every page has to be dark
+            const QImage image = module->grab().toImage().scaled(100, 100);
+            int bright = 0;
+            for (int y = 0; y < image.height(); ++y)
+                for (int x = 0; x < image.width(); ++x)
+                    bright += image.pixelColor(x, y).lightness() > 128;
+            QVERIFY2(bright < 1000, qPrintable(QStringLiteral("module %1: %2").arg(int(id)).arg(bright)));
+        }
+        {
+            const LightColors light;
+            QCOMPARE(color::Surface(), QColor(Qt::white));
+        }
+        QCOMPARE(color::Surface(), color::Surface.dark);
+        button->click();
+        QVERIFY(!isDarkTheme());
+        QCOMPARE(m_window->palette().color(QPalette::Window), color::Background.light);
+    }
+
     void compilersAreALink()
     {
         QDesktopServices::setUrlHandler(QStringLiteral("https"), this, "opened");

@@ -19,7 +19,7 @@ The C and I of FLACI, compilers and interpreters, are not part of this program. 
 | Context-free grammars | Text and syntax diagram editor, parse trees, derivations, LL(1) check, normal forms, conversions |
 | Abstract automata | DFA, NFA, Mealy, Moore, pushdown automata and Turing machines: editing, simulation, transformations, export |
 
-The user interface is available in English and German.
+The user interface is available in English and German, and in a light and a dark theme.
 
 The [comparison with the Electron version](https://github.com/AmmarSaleh50/FLACI/blob/cpp/benchmark/README.md) was
 measured with the complete port. FLA takes 40 MB on disk, the complete port 57 MB and the Electron version 286 MB.
@@ -56,6 +56,22 @@ fla [--module languages|regexp|grammars|automata] [--lang en|de]
 
 `file.json` is an exported item that is opened in the module given with `--module`. A web link such as
 `https://flaci.com/Gxxxxxxxx` opens the published item. `--server ""` switches all network functions off.
+
+## Dark mode
+
+The program follows the light or dark setting of the system until the moon or sun button in the header is clicked. That
+choice is kept in the storage file under the key `theme` (`light` or `dark`; without it the system decides). Open editors
+change at once. Exported pictures (PNG and SVG) are always light, because they are meant for documents.
+
+For changes to the source code:
+
+- All colours that differ between the themes are pairs of a light and a dark one. The shared ones are in `namespace color`
+  in `src/gui/theme.h`, special ones next to the code that draws with them. `color::Text()` returns the current one.
+- Style sheets name them, e.g. `setThemedStyle(widget, "color: @Text;")`, and are updated when the theme changes. A name
+  used for the first time has to be added to the list in `themed()` in `theme.cpp`.
+- Widgets that keep coloured content, such as HTML or pixmaps, create it again on `ThemeNotifier::changed`. The main
+  window calls `retranslate()` of every module for this.
+- Code that draws pictures for export creates a `LightColors` object first.
 
 ## Account and published items
 
@@ -120,6 +136,7 @@ The "About" page has been restored from its texts.
 
 ### Operation
 
+- There is a dark theme, see above.
 - Panels can be resized. Undo, redo and delete have keyboard shortcuts.
 - Text is shown in the system font, because Qt cannot load the web version of Roboto.
 - Documents are stored in one JSON file in the user's application data directory. A damaged file is kept as a copy.

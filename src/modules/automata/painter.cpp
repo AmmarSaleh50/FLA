@@ -17,13 +17,13 @@ namespace {
 
 using namespace flaci::gui;
 
-const QColor NewTransitionColor(25, 118, 210);
+const ThemeColor NewTransitionColor{{25, 118, 210}, {90, 170, 250}};
 const QColor PlayHalo(255, 215, 64, 128);
 const QColor PlayShadow(255, 215, 64, 204);
 constexpr double LineHeight = 1.2; ///< of labels, relative to the font size
 constexpr double ExportMargin = 10;
 
-QPen strokePen(const QColor &colour = color::Stroke) { return QPen(colour, 2); }
+QPen strokePen(const QColor &colour = color::Stroke()) { return QPen(colour, 2); }
 QPen haloPen(const QColor &colour, double width) { return QPen(colour, width, Qt::SolidLine, Qt::FlatCap); }
 
 void drawArrow(QPainter &painter, const QPolygonF &points, const QColor &colour)
@@ -87,10 +87,10 @@ void paintStart(QPainter &painter, const State &state)
     painter.setPen(strokePen());
     painter.drawLine(QPointF(state.x - state.radius, state.y), QPointF(left, state.y));
     painter.setFont(canvasFont(0.8));
-    painter.setPen(Qt::black);
+    painter.setPen(color::Strong());
     painter.drawText(QPointF(left, state.y - 10), QStringLiteral("Start"));
     const double tip = state.x - state.radius;
-    drawArrow(painter, {{tip, state.y}, {tip - 15, state.y - 7.5}, {tip - 15, state.y + 7.5}}, color::Stroke);
+    drawArrow(painter, {{tip, state.y}, {tip - 15, state.y - 7.5}, {tip - 15, state.y + 7.5}}, color::Stroke());
 }
 
 } // namespace
@@ -196,14 +196,14 @@ void paintAutomaton(QPainter &painter, const Automaton &automaton, AutomatonType
             if (ref == highlight.playingTransition)
                 halo = PlayHalo;
             else if (check && check->states[s].transitions[t].error)
-                halo = color::ErrorHighlight;
+                halo = color::ErrorHighlight();
             else if (active)
-                halo = color::Selection;
+                halo = color::Selection();
             if (halo.isValid()) {
                 painter.setPen(haloPen(halo, HaloWidth));
                 painter.drawPath(path);
             }
-            drawArrow(painter, {g.arrow[0], g.arrow[2], g.arrow[3]}, active ? NewTransitionColor : color::Stroke);
+            drawArrow(painter, {g.arrow[0], g.arrow[2], g.arrow[3]}, active ? NewTransitionColor() : color::Stroke());
         }
     }
 
@@ -214,21 +214,21 @@ void paintAutomaton(QPainter &painter, const Automaton &automaton, AutomatonType
         if (playing)
             halo = PlayHalo;
         else if (check && check->states[s].error)
-            halo = color::ErrorHighlight;
+            halo = color::ErrorHighlight();
         else if (state.id == highlight.selectedState || state.id == highlight.hoveredState)
-            halo = color::Selection;
+            halo = color::Selection();
         painter.setBrush(Qt::NoBrush);
         if (halo.isValid()) {
             painter.setPen(haloPen(halo, 10));
             painter.drawEllipse(centre, state.radius, state.radius);
         }
-        const QColor fill = playing                           ? color::Play
-            : state.id == highlight.selectedState ? color::SelectedState
-                                                  : QColor(Qt::white);
+        const QColor fill = playing                           ? color::Play()
+            : state.id == highlight.selectedState ? color::SelectedState()
+                                                  : color::SurfaceRaised();
         paintState(painter, state, type, centre, state.radius, state.radius * 0.8, fill);
         if (state.id == highlight.hoveredRing) {
             painter.setBrush(Qt::NoBrush);
-            painter.setPen(haloPen(color::Selection, RingWidth));
+            painter.setPen(haloPen(color::Selection(), RingWidth));
             painter.drawEllipse(centre, state.radius + RingOffset, state.radius + RingOffset);
         }
     }
@@ -242,10 +242,10 @@ void paintAutomaton(QPainter &painter, const Automaton &automaton, AutomatonType
                 if (ref == highlight.playingTransition && i == highlight.playingLabel)
                     drawShadow(painter, part, PlayShadow);
                 else if (check && check->states[s].transitions[t].labels.contains(i))
-                    drawShadow(painter, part, color::ErrorHighlight);
+                    drawShadow(painter, part, color::ErrorHighlight());
                 else if (ref == highlight.hoveredTransition && highlight.hoveredLabel)
-                    drawShadow(painter, part, color::Selection);
-                painter.setPen(color::Stroke);
+                    drawShadow(painter, part, color::Selection());
+                painter.setPen(color::Stroke());
                 drawText(painter, part.position, part.text, Qt::AlignLeft);
             }
         }
@@ -254,18 +254,19 @@ void paintAutomaton(QPainter &painter, const Automaton &automaton, AutomatonType
 
 void paintNewTransition(QPainter &painter, const QPointF &from, const QPointF &to)
 {
-    painter.setPen(strokePen(NewTransitionColor));
+    painter.setPen(strokePen(NewTransitionColor()));
     painter.drawLine(from, to);
     if (from == to)
         return;
     const double a = angle(from, to);
     const QPointF base = to - 10 * QPointF(std::cos(a), std::sin(a));
     const QPointF side = 7.5 * QPointF(std::cos(a - std::numbers::pi / 2), std::sin(a - std::numbers::pi / 2));
-    drawArrow(painter, {to, base + side, base - side}, NewTransitionColor);
+    drawArrow(painter, {to, base + side, base - side}, NewTransitionColor());
 }
 
 QImage renderImage(const Automaton &automaton, AutomatonType type, double scale)
 {
+    const LightColors light;
     const AutomatonGeometry geometry = automatonGeometry(automaton);
     const QRectF bounds =
         contentBounds(automaton, geometry).adjusted(-ExportMargin, -ExportMargin, ExportMargin, ExportMargin);
@@ -280,6 +281,7 @@ QImage renderImage(const Automaton &automaton, AutomatonType type, double scale)
 
 QByteArray renderSvg(const Automaton &automaton, AutomatonType type, const QString &title)
 {
+    const LightColors light;
     const AutomatonGeometry geometry = automatonGeometry(automaton);
     const QRect bounds = contentBounds(automaton, geometry)
                              .adjusted(-ExportMargin, -ExportMargin, ExportMargin, ExportMargin)
@@ -304,7 +306,7 @@ QPixmap renderThumbnail(const Automaton &automaton, AutomatonType type, const QS
 {
     QPixmap pixmap(size * devicePixelRatio);
     pixmap.setDevicePixelRatio(devicePixelRatio);
-    pixmap.fill(color::Background);
+    pixmap.fill(color::Background());
     if (automaton.states.isEmpty())
         return pixmap;
     const auto [left, right] = std::minmax_element(automaton.states.cbegin(), automaton.states.cend(),

@@ -50,12 +50,14 @@ QToolButton *barButton(char16_t glyph, const char *name)
 
 QString symbolsHtml(const QList<Symbol> &symbols)
 {
+    static const ThemeColor TerminalBackground{{0xe8, 0xe8, 0xe8}, {0x42, 0x48, 0x4F}};
     if (symbols.isEmpty())
         return QStringLiteral("ε");
     QString html;
     for (const Symbol &symbol : symbols)
         html += QStringLiteral("<span style='%1'>%2</span> ")
-                    .arg(symbol.nonterminal ? QStringLiteral("color:red") : QStringLiteral("background:#e8e8e8"),
+                    .arg(symbol.nonterminal ? QStringLiteral("color:") + color::Error().name()
+                                             : QStringLiteral("background:") + TerminalBackground().name(),
                          symbol.name.toHtmlEscaped());
     return html;
 }
@@ -81,7 +83,7 @@ QString fullGrammarHtml(const Grammar &grammar)
     const auto coloured = [](const QString &colour, const QString &text) {
         return QStringLiteral("<span style='color:%1'>%2</span>").arg(colour, text.toHtmlEscaped());
     };
-    const QString nonterminalColour = QStringLiteral("#ff5500");
+    const QString nonterminalColour = color::Nonterminal().name();
     const auto quoted = [](const QString &name) {
         return name.contains(QChar(0x00A0)) ? QLatin1Char('\'') + name + QLatin1Char('\'') : name;
     };
@@ -95,7 +97,7 @@ QString fullGrammarHtml(const Grammar &grammar)
     QString html = QStringLiteral("<pre style=\"font-family:Consolas,monospace; font-size:16px; white-space:pre-wrap\">"
                                   "G = (N, T, P, s)\n\n");
     html += QStringLiteral("N = {") + coloured(nonterminalColour, grammar.nonterminals.join(QStringLiteral(", ")))
-        + QStringLiteral("}\nT = {") + coloured(QStringLiteral("blue"), terminals.join(QStringLiteral(", ")))
+        + QStringLiteral("}\nT = {") + coloured(color::Terminal().name(), terminals.join(QStringLiteral(", ")))
         + QStringLiteral("}\nP = {\n");
     for (const Rule &rule : grammar.rules) {
         html += QStringLiteral("   ") + coloured(nonterminalColour, rule.name)
@@ -106,9 +108,9 @@ QString fullGrammarHtml(const Grammar &grammar)
                     ? QLatin1Char('\n') + QString(width + 5, QLatin1Char(' ')) + QStringLiteral("| ")
                     : QStringLiteral("| ");
             if (rule.alternatives[i].symbols.isEmpty())
-                html += coloured(QStringLiteral("#aa5500"), QStringLiteral("ε")) + QLatin1Char(' ');
+                html += coloured(color::Epsilon().name(), QStringLiteral("ε")) + QLatin1Char(' ');
             for (const Symbol &symbol : rule.alternatives[i].symbols)
-                html += coloured(symbol.nonterminal ? nonterminalColour : QStringLiteral("blue"), quoted(symbol.name))
+                html += coloured(symbol.nonterminal ? nonterminalColour : color::Terminal().name(), quoted(symbol.name))
                     + QLatin1Char(' ');
         }
         html += QLatin1Char('\n');
@@ -176,12 +178,12 @@ QWidget *GrammarEditor::createToolBar()
     auto *bar = new QWidget;
     bar->setObjectName(QStringLiteral("grammarBar"));
     bar->setFixedHeight(48);
-    bar->setStyleSheet(QStringLiteral(
-        "#grammarBar { background: rgb(2,119,189); }"
+    setThemedStyle(bar, QStringLiteral(
+        "#grammarBar { background: @ToolBar; }"
         "#grammarBar QLabel, #grammarBar QToolButton { color: white; font-weight: 500; }"
         "#grammarBar QToolButton:hover { background: rgba(255,255,255,0.15); }"
-        "#grammarBar QToolButton:checked { color: rgb(255,171,0); background: rgba(255,255,255,0.10); }"
-        "#grammarBar QLineEdit { background: white; border: none; padding: 2px 4px; font-size: 16px; }"));
+        "#grammarBar QToolButton:checked { color: @Accent; background: rgba(255,255,255,0.10); }"
+        "#grammarBar QLineEdit { background: @Surface; border: none; padding: 2px 4px; font-size: 16px; }"));
     auto *row = new QHBoxLayout(bar);
     row->setContentsMargins(8, 0, 8, 0);
     row->setSpacing(2);
@@ -263,7 +265,7 @@ QWidget *GrammarEditor::createTextPage()
     auto *bar = new QWidget;
     bar->setObjectName(QStringLiteral("statusBar"));
     bar->setMinimumHeight(41);
-    bar->setStyleSheet(QStringLiteral("#statusBar { background: rgb(2,119,189); }"
+    setThemedStyle(bar, QStringLiteral("#statusBar { background: @ToolBar; }"
                                       "#statusBar QLabel { color: white; font-size: 12px; }"));
     auto *row = new QHBoxLayout(bar);
     row->setContentsMargins(10, 4, 10, 4);
@@ -278,7 +280,7 @@ QWidget *GrammarEditor::createTextPage()
 
     m_help = new QTextBrowser;
     m_help->setFixedHeight(200);
-    m_help->setStyleSheet(QStringLiteral("border: none; background: rgb(238,238,238); padding: 6px;"));
+    setThemedStyle(m_help, QStringLiteral("border: none; background: @Background; padding: 6px;"));
     layout->addWidget(m_help);
     return page;
 }
@@ -287,7 +289,7 @@ QWidget *GrammarEditor::createTreePanel()
 {
     auto *panel = new QWidget;
     panel->setObjectName(QStringLiteral("treePanel"));
-    panel->setStyleSheet(QStringLiteral("#treePanel { background: white; }"));
+    setThemedStyle(panel, QStringLiteral("#treePanel { background: @Surface; }"));
     auto *layout = new QVBoxLayout(panel);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
@@ -315,12 +317,12 @@ QWidget *GrammarEditor::createListPanel()
 {
     auto *panel = new QWidget;
     panel->setObjectName(QStringLiteral("listPanel"));
-    panel->setStyleSheet(QStringLiteral("#listPanel { background: white; border-left: 1px solid #eee; }"));
+    setThemedStyle(panel, QStringLiteral("#listPanel { background: @Surface; border-left: 1px solid @Divider; }"));
     auto *layout = new QVBoxLayout(panel);
     layout->setContentsMargins(8, 8, 8, 8);
     auto *head = new QHBoxLayout;
     m_listTitle = new QLabel;
-    m_listTitle->setStyleSheet(QStringLiteral("font-size: 16px; color: rgba(0,0,0,0.67);"));
+    setThemedStyle(m_listTitle, QStringLiteral("font-size: 16px; color: @CaptionStrong;"));
     auto *close = iconButton(fa::Times, QString());
     head->addWidget(m_listTitle, 1);
     head->addWidget(close);

@@ -1,4 +1,5 @@
 #include "treeview.h"
+#include "gui/theme.h"
 
 #include <QMouseEvent>
 #include <QPainter>
@@ -11,6 +12,9 @@ using grammars::TreeNode;
 namespace {
 
 constexpr int Margin = 20;
+const ThemeColor NonterminalFill{{0xFF, 0xF0, 0xF0}, {0x45, 0x30, 0x28}};
+const ThemeColor LineColor{{0, 0, 0x66}, {0x9A, 0xB0, 0xE0}};
+const ThemeColor CurrentZoom{{0xaa, 0xaa, 0xaa}, {0x8A, 0x90, 0x96}};
 
 QFont nodeFont()
 {
@@ -43,12 +47,12 @@ void drawNodes(QPainter &painter, const TreeNode &node)
             : metrics.elidedText(node.symbol, Qt::ElideRight, TreeNode::Width - 2 * padding - 2);
         if (node.kind != TreeNode::Epsilon) {
             const double width = std::max(metrics.horizontalAdvance(text), 4.0) + 2 * padding;
-            painter.setPen(nonterminal ? QColor(Qt::black) : QColor(0x99, 0x99, 0x99));
-            painter.setBrush(nonterminal ? QColor(0xFF, 0xF0, 0xF0) : QColor(0xf3, 0xf3, 0xf3));
+            painter.setPen(nonterminal ? color::Strong() : color::Weak());
+            painter.setBrush(nonterminal ? NonterminalFill() : color::SurfaceDim());
             painter.drawRect(QRectF(node.rect().center().x() - width / 2, node.top + 0.5, width,
                                     TreeNode::Height - 1));
         }
-        painter.setPen(nonterminal ? QColor(0xff, 0x55, 0x00) : QColor(Qt::black));
+        painter.setPen(nonterminal ? color::Nonterminal() : color::Strong());
         painter.drawText(node.rect(), Qt::AlignCenter | Qt::TextSingleLine, text);
     }
     for (const TreeNode &child : node.children)
@@ -59,7 +63,7 @@ void drawTree(QPainter &painter, const TreeNode &tree)
 {
     painter.setRenderHint(QPainter::TextAntialiasing);
     painter.setFont(nodeFont());
-    painter.setPen(QColor(0, 0, 0x66));
+    painter.setPen(LineColor());
     drawLines(painter, tree);
     drawNodes(painter, tree);
 }
@@ -74,6 +78,7 @@ QSizeF treeSize(const TreeNode &tree)
 
 QImage treeImage(const TreeNode &tree, qreal scale)
 {
+    const LightColors light;
     QImage image((treeSize(tree) * scale).toSize(), QImage::Format_ARGB32_Premultiplied);
     if (image.isNull())
         throw Error(QStringLiteral("The picture is too large."));
@@ -122,7 +127,7 @@ protected:
         for (int i = 0; i < 6; ++i) {
             const int barHeight = 4 * (i + 1);
             painter.fillRect(i * Step, height() - barHeight, 16, barHeight,
-                             m_view->zoom() == 25 * (i + 1) ? QColor(0xaa, 0xaa, 0xaa) : QColor(0xdd, 0xdd, 0xdd));
+                             m_view->zoom() == 25 * (i + 1) ? CurrentZoom() : color::Border());
         }
     }
     void mousePressEvent(QMouseEvent *event) override
@@ -138,8 +143,8 @@ private:
 TreeView::TreeView(QWidget *parent) : QScrollArea(parent)
 {
     setFrameShape(QFrame::NoFrame);
-    setStyleSheet(QStringLiteral("QScrollArea { background: white; }"));
-    viewport()->setStyleSheet(QStringLiteral("background: white;"));
+    setThemedStyle(this, QStringLiteral("QScrollArea { background: @Surface; }"));
+    setThemedStyle(viewport(), QStringLiteral("background: @Surface;"));
     m_canvas = new Canvas;
     setWidget(m_canvas);
     m_zoomBar = new ZoomBar(this);

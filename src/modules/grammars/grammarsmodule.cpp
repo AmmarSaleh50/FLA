@@ -32,7 +32,7 @@ protected:
         constexpr int visibleRules = 8; // more do not fit into a card
         QPixmap pixmap(size * devicePixelRatio);
         pixmap.setDevicePixelRatio(devicePixelRatio);
-        pixmap.fill(color::Background);
+        pixmap.fill(color::Background());
         QPainter painter(&pixmap);
         painter.scale(0.5, 0.5);
         RuleDiagram::paintRules(painter, rules.first(std::min<qsizetype>(rules.size(), visibleRules)));

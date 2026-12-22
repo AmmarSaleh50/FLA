@@ -132,11 +132,11 @@ void TokenFlow::paintEvent(QPaintEvent *)
         const Token &token = m_groups[item.group].tokens[item.token];
         if (token.style == Token::Chip) {
             const QRectF chip = QRectF(item.rect).adjusted(1.5, 3.5, -1.5, -3.5);
-            p.setPen(QColor(0x99, 0x99, 0x99));
-            p.setBrush(item.group == m_hovered ? QColor(0xCE, 0xE5, 0xF1) : QColor(Qt::white));
+            p.setPen(color::Weak());
+            p.setBrush(item.group == m_hovered ? color::SurfaceHover() : color::Surface());
             p.drawRoundedRect(chip, 5, 5);
         }
-        p.setPen(QColor(0x21, 0x21, 0x21));
+        p.setPen(color::Text());
         p.setFont(fontFor(token, font()));
         QRect rect = item.rect;
         if (token.style == Token::Superscript)

@@ -21,16 +21,16 @@ using namespace flaci::gui;
 
 constexpr int KeyColumns = 4;
 constexpr int MaxKeyboardHeight = 220;
-const QString CaptionStyle = QStringLiteral("font-size: 12px; color: rgba(0,0,0,0.54);");
+const QString CaptionStyle = QStringLiteral("font-size: 12px; color: @Caption;");
 
 QLabel *caption(const QString &text)
 {
     auto *label = new QLabel(text);
-    label->setStyleSheet(CaptionStyle);
+    setThemedStyle(label, CaptionStyle);
     return label;
 }
 
-QToolButton *smallButton(char16_t glyph, const QColor &colour, const QString &toolTip = {})
+QToolButton *smallButton(char16_t glyph, const ThemeColor &colour, const QString &toolTip = {})
 {
     QToolButton *button = iconButton(glyph, toolTip);
     button->setIcon(icon(glyph, colour));
@@ -56,7 +56,7 @@ SimulationPanel::SimulationPanel(AutomatonDocument *document, SimulationPlayer *
     setFrameShape(QFrame::NoFrame);
     setWidgetResizable(true);
     setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    setStyleSheet(QStringLiteral("QScrollArea, #simulationContent { background: white; }"));
+    setThemedStyle(this, QStringLiteral("QScrollArea, #simulationContent { background: @Surface; }"));
     auto *content = new QWidget;
     content->setObjectName(QStringLiteral("simulationContent"));
     m_layout = new QVBoxLayout(content);
@@ -132,7 +132,7 @@ QWidget *SimulationPanel::createInputRow()
     layout->addLayout(row);
     auto *line = new QFrame;
     line->setFixedHeight(1);
-    line->setStyleSheet(QStringLiteral("background: rgba(0,0,0,0.12);"));
+    setThemedStyle(line, QStringLiteral("background: @Border;"));
     layout->addWidget(line);
     return widget;
 }
@@ -241,12 +241,11 @@ void SimulationPanel::refreshLastInputs()
     auto *layout = new QVBoxLayout(m_lastInputs);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    const QColor grey(0x99, 0x99, 0x99);
     const Automaton &automaton = m_document->automaton();
 
     auto *head = new QHBoxLayout;
     head->setSpacing(4);
-    QToolButton *checkAll = smallButton(fa::Question, grey);
+    QToolButton *checkAll = smallButton(fa::Question, color::Weak);
     checkAll->setObjectName(QStringLiteral("checkAllInputs"));
     connect(checkAll, &QToolButton::clicked, this,
             [this] { emit checkRequested(m_document->automaton().lastInputs); });
@@ -258,9 +257,9 @@ void SimulationPanel::refreshLastInputs()
         const int accepted = automaton.acceptCache.value(acceptKey(input));
         auto *row = new QHBoxLayout;
         row->setSpacing(4);
-        QToolButton *status = accepted > 0 ? smallButton(fa::Check, QColor(0, 128, 0))
-            : accepted < 0                 ? smallButton(fa::Times, Qt::red)
-                                           : smallButton(fa::Question, grey);
+        QToolButton *status = accepted > 0 ? smallButton(fa::Check, color::Success)
+            : accepted < 0                 ? smallButton(fa::Times, color::Error)
+                                           : smallButton(fa::Question, color::Weak);
         connect(status, &QToolButton::clicked, this, [this, input] { emit checkRequested({input}); });
         auto *word = new WordView;
         word->setWord(input);

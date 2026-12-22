@@ -1,4 +1,5 @@
 #include "richtext.h"
+#include "theme.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QEvent>
@@ -97,8 +98,8 @@ void RichText::paintEvent(QPaintEvent *)
         return;
     QPainter painter(this);
     if (m_card) {
-        painter.fillRect(rect(), QColor(0xdd, 0xdd, 0xdd));
-        painter.fillRect(rect().adjusted(1, 1, -1, -1), Qt::white);
+        painter.fillRect(rect(), color::Border());
+        painter.fillRect(rect().adjusted(1, 1, -1, -1), color::Surface());
     }
     const QRect area = contentsRect();
     m_document.setTextWidth(area.width());

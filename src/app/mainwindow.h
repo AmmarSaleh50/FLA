@@ -32,6 +32,8 @@ private:
     void accountClicked();
     void synchronize(bool otherUser);
     void updateAccount();
+    void updateThemeButton();
+    void themeChanged();
     /// Replaces the stored items while no editor is open.
     void exchangeItems(const std::function<QHash<QString, QString>()> &action);
 
@@ -42,6 +44,7 @@ private:
     QToolButton *m_aboutButton;
     QToolButton *m_bookButton;
     QToolButton *m_accountButton;
+    QToolButton *m_themeButton;
     QMap<ModuleId, Module *> m_modules;
     ModuleId m_current = ModuleId::Home;
     bool m_loginOpen = false;

@@ -23,7 +23,7 @@ QVBoxLayout *prepare(QScrollArea *area)
     area->setFrameShape(QFrame::NoFrame);
     area->setWidgetResizable(true);
     area->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    area->setStyleSheet(QStringLiteral("QScrollArea, #sideContent { background: white; }"));
+    setThemedStyle(area, QStringLiteral("QScrollArea, #sideContent { background: @Surface; }"));
     auto *content = new QWidget;
     content->setObjectName(QStringLiteral("sideContent"));
     auto *layout = new QVBoxLayout(content);
@@ -33,13 +33,15 @@ QVBoxLayout *prepare(QScrollArea *area)
     return layout;
 }
 
-QLabel *addIconText(QVBoxLayout *layout, char16_t glyph, const QColor &colour, QWidget *row)
+QLabel *addIconText(QVBoxLayout *layout, char16_t glyph, const ThemeColor &colour, QWidget *row)
 {
     auto *box = new QHBoxLayout(row);
     box->setContentsMargins(0, 0, 0, 0);
     box->setSpacing(10);
     auto *symbol = new QLabel;
-    symbol->setPixmap(icon(glyph, colour).pixmap(18, 18));
+    const auto draw = [symbol, glyph, colour] { symbol->setPixmap(icon(glyph, colour).pixmap(18, 18)); };
+    draw();
+    QObject::connect(&ThemeNotifier::instance(), &ThemeNotifier::changed, symbol, draw);
     box->addWidget(symbol, 0, Qt::AlignTop);
     auto *text = new QLabel;
     text->setWordWrap(true);
@@ -71,9 +73,9 @@ DefinitionPanel::DefinitionPanel(AutomatonDocument *document, QWidget *parent) :
 {
     QVBoxLayout *layout = prepare(this);
     m_descriptionRow = new QWidget;
-    m_description = addIconText(layout, fa::Comment, QColor(0x03, 0x76, 0xbd), m_descriptionRow);
+    m_description = addIconText(layout, fa::Comment, color::PrimaryDark, m_descriptionRow);
     m_description->setTextFormat(Qt::PlainText);
-    m_description->setStyleSheet(QStringLiteral("color: #0376bd;"));
+    setThemedStyle(m_description, QStringLiteral("color: @PrimaryDark;"));
     const QString type = typeName(document->type());
     addIconText(layout, fa::Info, color::Stroke, new QWidget)->setText(T(QStringLiteral("AUTOEDIT.DEF") + type));
 
@@ -137,7 +139,7 @@ public:
         auto *custom = new QVBoxLayout(m_customField);
         custom->setContentsMargins(0, 0, 0, 0);
         auto *caption = new QLabel(T("AUTOEDIT.ALHABETCHARS"));
-        caption->setStyleSheet(QStringLiteral("font-size: 12px; color: rgba(0,0,0,0.54);"));
+        setThemedStyle(caption, QStringLiteral("font-size: 12px; color: @Caption;"));
         custom->addWidget(caption);
         m_edit = new QLineEdit;
         m_edit->setObjectName(isInput ? QStringLiteral("inputAlphabetEdit") : QStringLiteral("stackAlphabetEdit"));

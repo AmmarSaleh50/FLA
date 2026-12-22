@@ -1,4 +1,5 @@
 #include "grammartext.h"
+#include "gui/theme.h"
 
 #include <QPaintEvent>
 #include <QPainter>
@@ -96,11 +97,11 @@ protected:
         for (const HighlightSpan &span : highlight(text, names)) {
             QTextCharFormat format;
             switch (span.style) {
-            case HighlightSpan::Epsilon: format.setForeground(QColor(0xaa, 0x55, 0x00)); break;
-            case HighlightSpan::Nonterminal: format.setForeground(QColor(0xff, 0x55, 0x00)); break;
+            case HighlightSpan::Epsilon: format.setForeground(color::Epsilon()); break;
+            case HighlightSpan::Nonterminal: format.setForeground(color::Nonterminal()); break;
             case HighlightSpan::Stroke: format.setFontWeight(QFont::Bold); break;
             case HighlightSpan::Terminal:
-            case HighlightSpan::Arrow: format.setForeground(Qt::black); break;
+            case HighlightSpan::Arrow: format.setForeground(color::Strong()); break;
             }
             setFormat(span.start, span.length, format);
         }
@@ -112,6 +113,7 @@ GrammarTextEdit::GrammarTextEdit(QWidget *parent) : QPlainTextEdit(parent)
     setStyleSheet(QStringLiteral("QPlainTextEdit { border: none; font: 18px Consolas, monospace; }"));
     m_gutter = new Gutter(this);
     m_highlighter = new Highlighter(document());
+    connect(&ThemeNotifier::instance(), &ThemeNotifier::changed, m_highlighter, &QSyntaxHighlighter::rehighlight);
     connect(this, &QPlainTextEdit::blockCountChanged, this, &GrammarTextEdit::updateGutterWidth);
     connect(this, &QPlainTextEdit::updateRequest, this, [this](const QRect &rect, int dy) {
         if (dy)
@@ -157,11 +159,12 @@ void GrammarTextEdit::resizeEvent(QResizeEvent *event)
 
 void GrammarTextEdit::paintGutter(const QRect &area)
 {
+    static const ThemeColor GutterColor{{0xf7, 0xf7, 0xf7}, {0x1F, 0x22, 0x25}};
     QPainter painter(m_gutter);
-    painter.fillRect(area, QColor(0xf7, 0xf7, 0xf7));
-    painter.setPen(QColor(0xdd, 0xdd, 0xdd));
+    painter.fillRect(area, GutterColor());
+    painter.setPen(color::Border());
     painter.drawLine(m_gutter->width() - 1, area.top(), m_gutter->width() - 1, area.bottom());
-    painter.setPen(QColor(0x99, 0x99, 0x99));
+    painter.setPen(color::Weak());
     painter.setFont(font());
     QTextBlock block = firstVisibleBlock();
     while (block.isValid()) {

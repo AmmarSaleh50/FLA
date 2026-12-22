@@ -1,5 +1,6 @@
 #include "railroad.h"
 #include "core/i18n.h"
+#include "gui/theme.h"
 
 #include <QFontMetricsF>
 #include <QPainter>
@@ -12,7 +13,10 @@ namespace {
 
 constexpr double Spacing = 10;
 constexpr double Radius = 10;
-const QColor AnchorColor(0x6b, 0x66, 0x59);
+const ThemeColor AnchorColor{{0x6b, 0x66, 0x59}, {0x6b, 0x66, 0x59}};
+const ThemeColor EscapeColor{{0xba, 0xda, 0x55}, {0x4C, 0x61, 0x12}};
+const ThemeColor LiteralColor{Qt::white, {0x3E, 0x45, 0x4D}};
+const ThemeColor SetColor{{0xcb, 0xcb, 0xba}, {0x2C, 0x2F, 0x2A}};
 
 QFont textFont(int size, bool bold = false)
 {
@@ -30,14 +34,14 @@ QSizeF textSize(const QString &text, const QFont &font)
 
 void drawLine(QPainter &p, const QPointF &from, const QPointF &to, bool arrow = false)
 {
-    p.setPen(QPen(Qt::black, 2, Qt::SolidLine, Qt::FlatCap));
+    p.setPen(QPen(color::Strong(), 2, Qt::SolidLine, Qt::FlatCap));
     p.drawLine(from, to);
     if (!arrow || from == to)
         return;
     const QPointF direction = (to - from) / std::hypot(to.x() - from.x(), to.y() - from.y());
     const QPointF normal(-direction.y(), direction.x());
     p.setPen(Qt::NoPen);
-    p.setBrush(Qt::black);
+    p.setBrush(color::Strong());
     p.drawPolygon(QPolygonF({to, to - direction * 6 + normal * 3.5, to - direction * 6 - normal * 3.5}));
 }
 
@@ -59,7 +63,7 @@ BoxPtr createBox(const RegexNode &node);
 
 class TextBox : public RailroadBox {
 public:
-    TextBox(const QString &text, const QColor &fill, const QColor &color, double radius)
+    TextBox(const QString &text, const ThemeColor &fill, const ThemeColor &color, double radius)
         : m_text(text), m_fill(fill), m_color(color), m_radius(radius)
     {
         size = textSize(text, textFont(14)) + QSizeF(10, 10);
@@ -68,16 +72,16 @@ public:
     void draw(QPainter &p, const QPointF &at) const override
     {
         p.setPen(Qt::NoPen);
-        p.setBrush(m_fill);
+        p.setBrush(m_fill());
         p.drawRoundedRect(QRectF(at, size), m_radius, m_radius);
-        p.setPen(m_color);
+        p.setPen(m_color());
         p.setFont(textFont(14));
         p.drawText(QRectF(at, size), Qt::AlignCenter, m_text);
     }
 
 private:
     QString m_text;
-    QColor m_fill, m_color;
+    ThemeColor m_fill, m_color;
     double m_radius;
 };
 
@@ -95,7 +99,7 @@ public:
     {
         m_first->draw(p, at);
         m_last->draw(p, at + QPointF(size.width() - m_last->size.width(), 0));
-        p.setPen(Qt::black);
+        p.setPen(color::Strong());
         p.setFont(textFont(14, true));
         p.drawText(QRectF(at.x() + m_first->size.width(), at.y(), m_dash + 10, size.height()), Qt::AlignCenter,
                    QStringLiteral("-"));
@@ -123,12 +127,12 @@ public:
     }
     void draw(QPainter &p, const QPointF &at) const override
     {
-        p.setPen(Qt::black);
+        p.setPen(color::Strong());
         p.setFont(textFont(12));
         p.drawText(QRectF(at, m_labelSize), Qt::AlignCenter | Qt::TextDontClip, m_label);
         const QPointF frame = at + QPointF(0, m_labelSize.height());
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor(0xcb, 0xcb, 0xba));
+        p.setBrush(SetColor());
         p.drawRoundedRect(QRectF(frame, m_frame), 3, 3);
         double y = frame.y() + 5;
         for (const BoxPtr &item : m_items) {
@@ -223,7 +227,7 @@ private:
         } else {
             path.cubicTo({turn, from.y()}, {turn, to.y()}, end);
         }
-        p.setPen(QPen(Qt::black, 2));
+        p.setPen(QPen(color::Strong(), 2));
         p.setBrush(Qt::NoBrush);
         p.drawPath(path);
         drawLine(p, end, to, side == 1);
@@ -271,7 +275,7 @@ public:
         drawLine(p, {at.x(), lineY}, {item.left(), lineY});
         drawLine(p, {item.right(), lineY}, {right, lineY});
         p.setBrush(Qt::NoBrush);
-        const QPen pen(Qt::black, 2);
+        const QPen pen(color::Strong(), 2);
         if (m_skip) {
             QPainterPath path(QPointF(at.x(), lineY));
             path.quadTo({at.x() + Radius, lineY}, {at.x() + Radius, lineY - Radius});
@@ -303,7 +307,7 @@ public:
             drawLine(p, {middle + 4, bottom}, {middle - 4, bottom}, true);
         }
         if (!m_text.isEmpty()) {
-            p.setPen(Qt::black);
+            p.setPen(color::Strong());
             p.setFont(textFont(12));
             p.drawText(QRectF({right - m_textSize.width(), at.y() + size.height() - m_textSize.height()}, m_textSize),
                        Qt::AlignCenter | Qt::TextDontClip, m_text);
@@ -334,7 +338,7 @@ public:
     }
     void draw(QPainter &p, const QPointF &at) const override
     {
-        p.setPen(Qt::black);
+        p.setPen(color::Strong());
         p.setFont(textFont(12));
         p.drawText(QRectF(at, m_labelSize), Qt::AlignCenter | Qt::TextDontClip, m_label);
         const QPointF frame = at + QPointF(0, m_labelSize.height());
@@ -375,12 +379,12 @@ BoxPtr createBox(const RegexNode &node)
 {
     const auto anchor = [](const QString &text) { return std::make_unique<TextBox>(text, AnchorColor, Qt::white, 0); };
     const auto escaped = [](const QString &text) {
-        return std::make_unique<TextBox>(text, QColor(0xba, 0xda, 0x55), Qt::black, 3);
+        return std::make_unique<TextBox>(text, EscapeColor, color::Strong, 3);
     };
     switch (node.kind) {
     case RegexNode::Alternation: return std::make_unique<AlternationBox>(node);
     case RegexNode::Sequence: return std::make_unique<SequenceBox>(node);
-    case RegexNode::Literal: return std::make_unique<TextBox>(node.text, Qt::white, QColor(0x33, 0x33, 0x33), 3);
+    case RegexNode::Literal: return std::make_unique<TextBox>(node.text, LiteralColor, color::Stroke, 3);
     case RegexNode::Any: return anchor(T("REGEXPEDIT.RAILROAD.ANYCHARACTER"));
     case RegexNode::LineStart: return anchor(T("REGEXPEDIT.RAILROAD.STARTOFLINE"));
     case RegexNode::LineEnd: return anchor(T("REGEXPEDIT.RAILROAD.ENDOFLINE"));
@@ -440,10 +444,10 @@ void RailroadDiagram::paintEvent(QPaintEvent *)
     drawLine(p, {0, y}, {15, y}, true);
     drawLine(p, {20, y}, {at.x(), y});
     drawLine(p, {right, y}, {right + 15, y}, true);
-    p.setPen(QPen(Qt::black, 2));
-    p.setBrush(AnchorColor);
+    p.setPen(QPen(color::Strong(), 2));
+    p.setBrush(AnchorColor());
     p.drawEllipse(QPointF(20, y), 5, 5);
-    p.setBrush(Qt::white);
+    p.setBrush(LiteralColor());
     p.drawEllipse(QPointF(right + 20, y), 5, 5);
     m_root->draw(p, at);
 }

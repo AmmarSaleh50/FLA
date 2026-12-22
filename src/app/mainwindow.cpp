@@ -55,9 +55,9 @@ public:
             button->setIconSize({80, 80});
             button->setFixedSize(280, 160);
             button->setCursor(Qt::PointingHandCursor);
-            button->setStyleSheet(QStringLiteral(
-                "QToolButton { background: white; border-radius: 0; font-weight: bold; padding: 12px; }"
-                "QToolButton:hover { background: #CEE5F1; }"));
+            setThemedStyle(button, QStringLiteral(
+                "QToolButton { background: @Surface; border-radius: 0; font-weight: bold; padding: 12px; }"
+                "QToolButton:hover { background: @SurfaceHover; }"));
             auto *shadow = new QGraphicsDropShadowEffect(button);
             shadow->setBlurRadius(12);
             shadow->setOffset(0, 2);
@@ -126,6 +126,7 @@ MainWindow::MainWindow()
             showModule(id)->openItem(item);
     });
     connect(&I18n::instance(), &I18n::languageChanged, this, &MainWindow::retranslate);
+    connect(&ThemeNotifier::instance(), &ThemeNotifier::changed, this, &MainWindow::themeChanged);
     connect(&Navigator::instance(), &Navigator::weblinkRequested, this, &MainWindow::openWeblink);
     connect(&Account::instance(), &Account::changed, this, &MainWindow::updateAccount);
     connect(&Account::instance(), &Account::loggedIn, this, &MainWindow::synchronize);
@@ -227,7 +228,7 @@ QWidget *MainWindow::createHeader()
     auto *header = new QWidget;
     header->setObjectName(QStringLiteral("header"));
     header->setFixedHeight(64);
-    header->setStyleSheet(QStringLiteral("#header { background: rgb(2,136,209); }"
+    setThemedStyle(header, QStringLiteral("#header { background: @Header; }"
                                          "#header QLabel, #header QToolButton { color: white; font-size: 18px; }"));
     auto *row = new QHBoxLayout(header);
     row->setContentsMargins(12, 0, 16, 0);
@@ -249,6 +250,14 @@ QWidget *MainWindow::createHeader()
     m_aboutButton->setIcon(icon(InfoCircle, Qt::white));
     connect(m_aboutButton, &QToolButton::clicked, this, &MainWindow::showAbout);
     row->addWidget(m_aboutButton);
+    m_themeButton = new QToolButton;
+    m_themeButton->setObjectName(QStringLiteral("theme"));
+    m_themeButton->setIconSize({20, 20});
+    m_themeButton->setCursor(Qt::PointingHandCursor);
+    connect(m_themeButton, &QToolButton::clicked, this,
+            [] { setThemeMode(isDarkTheme() ? ThemeMode::Light : ThemeMode::Dark); });
+    updateThemeButton();
+    row->addWidget(m_themeButton);
     m_accountButton = iconButton(fa::User, QString());
     m_accountButton->setObjectName(QStringLiteral("account"));
     m_accountButton->setIcon(icon(fa::User, Qt::white));
@@ -311,10 +320,24 @@ void MainWindow::retranslate()
         module->retranslate();
     m_aboutButton->setToolTip(T("IMPRESS"));
     m_bookButton->setToolTip(T("BOOKTAB"));
+    updateThemeButton();
     // not while the menu is still calling the action that has changed the language
     QTimer::singleShot(0, this, &MainWindow::fillLanguageMenu);
     updateAccount();
     showModule(m_current);
+}
+
+void MainWindow::updateThemeButton()
+{
+    m_themeButton->setIcon(isDarkTheme() ? sunIcon() : moonIcon());
+    m_themeButton->setToolTip(isDarkTheme() ? T("LIGHTMODE") : T("DARKMODE"));
+}
+
+void MainWindow::themeChanged()
+{
+    updateThemeButton();
+    for (Module *module : std::as_const(m_modules))
+        module->retranslate(); // creates coloured texts and previews again
 }
 
 void MainWindow::showBook()

@@ -100,7 +100,7 @@ DocumentModule::DocumentModule(const ItemStore &store, QWidget *parent) : Module
 
     auto *bar = new QWidget;
     bar->setObjectName(QStringLiteral("tabRow"));
-    bar->setStyleSheet(QStringLiteral("#tabRow { background: white; border-bottom: 1px solid #ddd; }"));
+    setThemedStyle(bar, QStringLiteral("#tabRow { background: @Surface; border-bottom: 1px solid @Border; }"));
     auto *row = new QHBoxLayout(bar);
     row->setContentsMargins(0, 0, 8, 0);
     m_tabs = new QTabBar;
@@ -129,7 +129,7 @@ DocumentModule::DocumentModule(const ItemStore &store, QWidget *parent) : Module
     m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_cardArea = new QWidget;
     m_cardArea->setObjectName(QStringLiteral("cardArea"));
-    m_scroll->setStyleSheet(QStringLiteral("QScrollArea, #cardArea { background: rgb(238,238,238); }"));
+    setThemedStyle(m_scroll, QStringLiteral("QScrollArea, #cardArea { background: @Background; }"));
     m_scroll->setWidget(m_cardArea);
     m_pages->addWidget(m_scroll);
     m_createButton = floatingButton(fa::Plus, QString(), this);
@@ -409,7 +409,7 @@ QWidget *DocumentModule::createCard(const Item &item)
     auto *card = new QFrame(m_cardArea);
     card->setObjectName(QStringLiteral("card"));
     card->setFixedSize(CardWidth, CardHeight);
-    card->setStyleSheet(QStringLiteral("#card { background: white; }"));
+    setThemedStyle(card, QStringLiteral("#card { background: @Surface; }"));
     auto *shadow = new QGraphicsDropShadowEffect(card);
     shadow->setBlurRadius(10);
     shadow->setOffset(0, 2);
@@ -429,7 +429,7 @@ QWidget *DocumentModule::createCard(const Item &item)
     head->addWidget(name, 1);
     if (!badge.isEmpty()) {
         auto *label = new QLabel(badge);
-        label->setStyleSheet(QStringLiteral("color: rgb(2,136,209); font-size: 12px;"));
+        setThemedStyle(label, QStringLiteral("color: @Primary; font-size: 12px;"));
         head->addWidget(label);
     }
     QToolButton *menuButton = iconButton(fa::Bars, QString());
@@ -484,12 +484,12 @@ QWidget *DocumentModule::createCard(const Item &item)
     layout->addLayout(head);
 
     auto *changed = new QLabel(T("LASTCHANGE") + QStringLiteral(": ") + timeAgo(item.changed));
-    changed->setStyleSheet(QStringLiteral("font-size: 11px; color: rgba(0,0,0,0.6);"));
+    setThemedStyle(changed, QStringLiteral("font-size: 11px; color: @CaptionStrong;"));
     layout->addWidget(changed);
 
     auto *image = new ClickLabel;
     image->setCursor(Qt::PointingHandCursor);
-    image->setStyleSheet(QStringLiteral("background: #eee;"));
+    setThemedStyle(image, QStringLiteral("background: @Background;"));
     const QSize size(CardWidth - 16, item.description.isEmpty() ? 170 : 146);
     image->setFixedSize(size);
     try {

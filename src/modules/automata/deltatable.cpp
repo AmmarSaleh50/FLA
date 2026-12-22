@@ -38,7 +38,7 @@ QLabel *headCell(const QString &text, const char *border)
     auto *label = new QLabel(text);
     label->setTextFormat(Qt::PlainText);
     label->setAlignment(Qt::AlignCenter);
-    label->setStyleSheet(QStringLiteral("QLabel { font-weight: bold; padding: 8px; %1 }").arg(QLatin1String(border)));
+    setThemedStyle(label, QStringLiteral("QLabel { font-weight: bold; padding: 8px; %1 }").arg(QLatin1String(border)));
     return label;
 }
 
@@ -52,7 +52,7 @@ DeltaTable::DeltaTable(AutomatonDocument *document, QWidget *parent) : QDialog(p
     layout->setSpacing(0);
     auto *bar = new QWidget;
     bar->setObjectName(QStringLiteral("dialogBar"));
-    bar->setStyleSheet(QStringLiteral("#dialogBar { background: rgb(2,136,209); } QLabel { color: white; font-size: 18px; }"));
+    setThemedStyle(bar, QStringLiteral("#dialogBar { background: @Header; } QLabel { color: white; font-size: 18px; }"));
     auto *row = new QHBoxLayout(bar);
     row->setContentsMargins(16, 8, 8, 8);
     row->addWidget(new QLabel(windowTitle()), 1);
@@ -67,7 +67,7 @@ DeltaTable::DeltaTable(AutomatonDocument *document, QWidget *parent) : QDialog(p
     layout->addWidget(bar);
     m_area = new QScrollArea;
     m_area->setFrameShape(QFrame::NoFrame);
-    m_area->setStyleSheet(QStringLiteral("QScrollArea, #deltaTable { background: white; }"));
+    setThemedStyle(m_area, QStringLiteral("QScrollArea, #deltaTable { background: @Surface; }"));
     layout->addWidget(m_area);
     rebuild();
 }
@@ -100,13 +100,13 @@ void DeltaTable::rebuild()
     auto *grid = new QGridLayout(m_table);
     grid->setContentsMargins(16, 16, 16, 16);
     grid->setSpacing(0);
-    grid->addWidget(headCell(QStringLiteral("δ"), "border: 0px solid black; border-right-width: 1px; border-bottom-width: 1px;"),
+    grid->addWidget(headCell(QStringLiteral("δ"), "border: 0px solid @Strong; border-right-width: 1px; border-bottom-width: 1px;"),
                     0, 0);
     for (const auto [c, column] : std::views::enumerate(columns))
-        grid->addWidget(headCell(columnTitle(column), "border: 0px solid black; border-bottom-width: 1px;"), 0, c + 1);
+        grid->addWidget(headCell(columnTitle(column), "border: 0px solid @Strong; border-bottom-width: 1px;"), 0, c + 1);
     for (const auto [r, state] : std::views::enumerate(states)) {
         const int source = state->id;
-        grid->addWidget(headCell(state->name, "border: 0px solid black; border-right-width: 1px;"), r + 1, 0);
+        grid->addWidget(headCell(state->name, "border: 0px solid @Strong; border-right-width: 1px;"), r + 1, 0);
         for (const auto [c, symbol] : std::views::enumerate(std::as_const(columns))) {
             const QList<int> current = m_document->targets(source, symbol);
             auto *cell = new QToolButton;
@@ -115,8 +115,8 @@ void DeltaTable::rebuild()
             cell->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
             cell->setMinimumSize(44, 40);
             cell->setPopupMode(QToolButton::InstantPopup);
-            cell->setStyleSheet(QStringLiteral(
-                "QToolButton { border-right: 1px solid #ddd; border-bottom: 1px solid #ddd; border-radius: 0; }"));
+            setThemedStyle(cell, QStringLiteral(
+                "QToolButton { border-right: 1px solid @Border; border-bottom: 1px solid @Border; border-radius: 0; }"));
             auto *menu = new QMenu(cell);
             for (const State *target : states) {
                 const int id = target->id;

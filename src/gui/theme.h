@@ -3,6 +3,7 @@
 #include <QColor>
 #include <QFont>
 #include <QIcon>
+#include <QObject>
 #include <QString>
 
 class QPushButton;
@@ -11,24 +12,93 @@ class QWidget;
 
 namespace flaci::gui {
 
+/// A colour of the light and of the dark theme; calling it returns the one to use now.
+struct ThemeColor {
+    QColor light;
+    QColor dark;
+    ThemeColor(const QColor &light, const QColor &dark) : light(light), dark(dark) {}
+    explicit(false) ThemeColor(Qt::GlobalColor both) : light(both), dark(both) {}
+    QColor operator()() const;
+};
+
+/// Style sheets use these colours by name, e.g. "color: @Text", see setThemedStyle().
 namespace color {
-inline const QColor Primary{2, 136, 209};
-inline const QColor PrimaryLight{41, 182, 246};
-inline const QColor PrimaryDark{2, 119, 189};
-inline const QColor Accent{255, 171, 0};
-inline const QColor Background{238, 238, 238};
-inline const QColor Stroke{0x33, 0x33, 0x33};
-inline const QColor Selection{2, 136, 255, 51};
-inline const QColor SelectedState{0xBE, 0xD9, 0xF1};
-inline const QColor Play{255, 215, 64};
-inline const QColor ErrorHighlight{255, 0, 0, 51};
+// surfaces
+inline const ThemeColor Background{{238, 238, 238}, {0x18, 0x1A, 0x1D}};
+inline const ThemeColor Surface{Qt::white, {0x24, 0x27, 0x2B}};
+inline const ThemeColor SurfaceRaised{Qt::white, {0x2D, 0x31, 0x36}}; ///< menus and small panels above others
+inline const ThemeColor SurfaceDim{{0xF3, 0xF3, 0xF3}, {0x33, 0x38, 0x3E}};
+inline const ThemeColor SurfaceHover{{0xCE, 0xE5, 0xF1}, {0x2B, 0x44, 0x55}};
+inline const ThemeColor Border{{0xDD, 0xDD, 0xDD}, {0x3E, 0x43, 0x49}};
+inline const ThemeColor BorderStrong{{0xCC, 0xCC, 0xCC}, {0x4A, 0x50, 0x57}};
+inline const ThemeColor Divider{{0xEE, 0xEE, 0xEE}, {0x38, 0x3D, 0x43}};
+inline const ThemeColor Hover{{0, 0, 0, 20}, {255, 255, 255, 26}};
+inline const ThemeColor Handle{{0, 0, 0, 64}, {255, 255, 255, 64}}; ///< scroll bars, lines of input fields
+// texts
+inline const ThemeColor Text{{0x21, 0x21, 0x21}, {0xE4, 0xE6, 0xE8}};
+inline const ThemeColor Caption{{0, 0, 0, 138}, {255, 255, 255, 153}};
+inline const ThemeColor CaptionStrong{{0, 0, 0, 153}, {255, 255, 255, 175}};
+inline const ThemeColor Strong{Qt::black, {0xE4, 0xE6, 0xE8}};
+inline const ThemeColor Disabled{{0, 0, 0, 77}, {255, 255, 255, 77}};
+inline const ThemeColor Icon{{0x44, 0x44, 0x44}, {0xC4, 0xC8, 0xCC}};
+inline const ThemeColor Weak{{0x99, 0x99, 0x99}, {0x8A, 0x90, 0x96}};
+inline const ThemeColor Primary{{2, 136, 209}, {0x5A, 0xB8, 0xF0}}; ///< texts and icons
+inline const ThemeColor PrimaryLight{{41, 182, 246}, {0x5A, 0xB8, 0xF0}};
+inline const ThemeColor PrimaryDark{{2, 119, 189}, {0x5A, 0xB8, 0xF0}};
+inline const ThemeColor Error{Qt::red, {0xFF, 0x7B, 0x72}};
+inline const ThemeColor Success{{0, 128, 0}, {0x6C, 0xCB, 0x78}};
+// areas with white texts and icons
+inline const ThemeColor Header{{2, 136, 209}, {0x0B, 0x4A, 0x70}};
+inline const ThemeColor ToolBar{{2, 119, 189}, {0x0A, 0x3E, 0x5E}};
+inline const ThemeColor Fill{{2, 136, 209}, {0x02, 0x74, 0xB3}};
+inline const ThemeColor FillHover{{2, 119, 189}, {0x03, 0x86, 0xCE}};
+inline const ThemeColor Accent{{255, 171, 0}, {255, 171, 0}};
+// diagrams
+inline const ThemeColor Stroke{{0x33, 0x33, 0x33}, {0xD0, 0xD4, 0xD8}};
+inline const ThemeColor Selection{{2, 136, 255, 51}, {70, 165, 255, 90}};
+inline const ThemeColor SelectedState{{0xBE, 0xD9, 0xF1}, {0x23, 0x4F, 0x74}};
+inline const ThemeColor Play{{255, 215, 64}, {0x6E, 0x56, 0x00}};
+inline const ThemeColor ErrorHighlight{{255, 0, 0, 51}, {255, 80, 80, 100}};
+// grammar notation
+inline const ThemeColor Nonterminal{{0xFF, 0x55, 0x00}, {0xFF, 0x9A, 0x62}};
+inline const ThemeColor Terminal{Qt::blue, {0x82, 0xB4, 0xFF}};
+inline const ThemeColor Epsilon{{0xAA, 0x55, 0x00}, {0xD9, 0xA0, 0x66}};
 } // namespace color
 
-void applyTheme(); ///< loads the fonts and sets palette and style sheet of the application
+enum class ThemeMode { System, Light, Dark };
+
+/// Loads the fonts and sets palette and style sheet of the application as chosen by the user.
+void applyTheme();
+void setThemeMode(ThemeMode mode); ///< switches at once and remembers the choice
+bool isDarkTheme();
+
+/// Tells widgets that keep coloured content, e.g. HTML, to create it again.
+class ThemeNotifier : public QObject {
+    Q_OBJECT
+public:
+    static ThemeNotifier &instance();
+signals:
+    void changed();
+};
+
+/// Uses the light colours as long as it exists: pictures for documents are the same in both themes.
+class LightColors {
+public:
+    LightColors();
+    ~LightColors();
+    LightColors(const LightColors &) = delete;
+    LightColors &operator=(const LightColors &) = delete;
+
+private:
+    bool m_previous;
+};
+
+/// Style sheet with colours by name; follows the theme.
+void setThemedStyle(QWidget *widget, const QString &styleSheet);
 
 /// Font Awesome 4.6 glyphs by code point, e.g. icon(0xf067) for "fa-plus".
 QFont iconFont(int pixelSize);
-QIcon icon(char16_t glyph, const QColor &color = QColor(0x44, 0x44, 0x44));
+QIcon icon(char16_t glyph, const ThemeColor &color = color::Icon);
 
 namespace fa {
 inline constexpr char16_t Search = 0xf002, Check = 0xf00c, Times = 0xf00d, Trash = 0xf1f8, Home = 0xf015,

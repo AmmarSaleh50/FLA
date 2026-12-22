@@ -131,7 +131,7 @@ CollectionChoice askShared(QWidget *parent, const QString &storageKey,
     layout->addWidget(title(T("PUBLICCOLLECTION")));
     auto *message = new QLabel;
     message->setTextFormat(Qt::PlainText);
-    message->setStyleSheet(QStringLiteral("color: red;"));
+    setThemedStyle(message, QStringLiteral("color: @Error;"));
     message->hide();
     layout->addWidget(message);
 

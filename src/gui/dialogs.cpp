@@ -94,7 +94,7 @@ bool askItemFields(QWidget *parent, const QString &title, ItemFields &fields, co
     QVBoxLayout *layout = prepare(dialog, title);
     const auto addCaption = [layout](const QString &text) {
         auto *label = new QLabel(text);
-        label->setStyleSheet(QStringLiteral("font-size: 12px; color: rgba(0,0,0,0.54);"));
+        setThemedStyle(label, QStringLiteral("font-size: 12px; color: @Caption;"));
         layout->addWidget(label);
     };
     addCaption(T("NAME"));
