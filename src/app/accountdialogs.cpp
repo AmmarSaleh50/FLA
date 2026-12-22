@@ -13,6 +13,7 @@
 #include <QRegularExpression>
 #include <QUrlQuery>
 #include <QVBoxLayout>
+#include <ranges>
 
 namespace flaci::gui {
 
@@ -91,8 +92,8 @@ public:
         }
         connect(ok, &QPushButton::clicked, this, [this, edits, fields, action, error, ok] {
             QStringList values;
-            for (int i = 0; i < edits.size(); ++i)
-                values.append(fields[i].password ? edits[i]->text() : edits[i]->text().trimmed());
+            for (const auto [edit, field] : std::views::zip(edits, fields))
+                values.append(field.password ? edit->text() : edit->text().trimmed());
             QString problem;
             ok->setEnabled(false);
             QApplication::setOverrideCursor(Qt::WaitCursor);

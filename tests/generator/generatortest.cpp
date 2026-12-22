@@ -203,9 +203,10 @@ private slots:
                     text += one({"a", "a", "b", "c", "1", " ", "\n", ".", "x", "]", "-", QString(QChar(0xe4)), QString(QChar(0x2028))});
                 const int expected = match.call({source, text}).toInt();
                 const QByteArray label = (source + " on " + text).toUtf8();
-                const qsizetype actual = rule->match(text, 0);
-                if (actual == -2)
+                const auto match = rule->match(text, 0);
+                if (!match && match.error() == ScannerRule::Failure::TooLong)
                     continue;
+                const qsizetype actual = match.value_or(-1);
                 QVERIFY2(actual == expected, label + ": " + QByteArray::number(actual) + " instead of " + QByteArray::number(expected));
                 QVERIFY2(expected < 0 || text.isEmpty() || text[0].unicode() > 127 || rule->first()[text[0].unicode()], label);
                 matches += expected > 0;

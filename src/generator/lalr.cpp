@@ -6,6 +6,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
+#include <ranges>
 
 namespace flaci::generator {
 
@@ -175,9 +176,9 @@ void LalrGenerator::buildProductions()
             m_productionsOf[rule.name].append(number);
         }
     }
-    for (qsizetype i = 0; i < m_symbols.size(); ++i)
-        if (!isNonterminal(m_symbols[i]))
-            m_terminals.insert(int(i) + 2, m_symbols[i]);
+    for (const auto [i, symbol] : std::views::enumerate(std::as_const(m_symbols)))
+        if (!isNonterminal(symbol))
+            m_terminals.insert(int(i) + 2, symbol);
     actions.append(QStringLiteral("}"));
     m_parserActions = actions.join(QLatin1Char('\n'));
     m_check.functionBody(m_parserActions);
@@ -192,8 +193,7 @@ QString LalrGenerator::translateAction(const QString &code, const QStringList &h
 
     // "e" and "e1" name the first occurrence of e, "e2" the second one, …
     QHash<QString, int> positions, count;
-    for (qsizetype i = 0; i < handle.size(); ++i) {
-        const QString &symbol = handle[i];
+    for (const auto [i, symbol] : std::views::enumerate(handle)) {
         const int position = int(i) + 1;
         if (positions.contains(symbol)) {
             if (const auto it = count.find(symbol); it != count.end())
@@ -252,11 +252,11 @@ void LalrGenerator::buildLexer()
         tokens.insert(it.value(), it.key());
 
     QStringList actions{QString(), QStringLiteral("switch(arguments[2]) {")};
-    for (qsizetype i = 0; i < m_grammar.lexRules.size(); ++i) {
-        const QString source = QLatin1String("^(") + m_grammar.lexRules[i].first + QLatin1Char(')');
+    for (const auto [i, rule] : std::views::enumerate(m_grammar.lexRules)) {
+        const QString source = QLatin1String("^(") + rule.first + QLatin1Char(')');
         m_check.regExp(source);
         m_lexerRules.append(QLatin1Char('/') + regExpSource(source) + QLatin1Char('/'));
-        QString action = m_grammar.lexRules[i].second;
+        QString action = rule.second;
         const QRegularExpressionMatch match = returned.match(action);
         if (match.hasMatch() && tokens.contains(match.captured(1)))
             action.replace(match.capturedStart(), match.capturedLength(),
@@ -460,11 +460,10 @@ QString LalrGenerator::tableHtml() const
     for (const QString &name : table.nonterminals)
         html += QLatin1String("<th class=\"nonterm nt-") + name + QLatin1String("\"\">") + name + QLatin1String("</th>");
     html += QLatin1String("</tr></thead>");
-    for (qsizetype i = 0; i < table.rows.size(); ++i) {
+    for (const auto [i, cells] : std::views::enumerate(table.rows)) {
         const QString row = QString::number(i);
         html += QStringLiteral("<tr><td class=\"row_%1 state\" id=\"state_%1\">%1</td>").arg(row);
-        for (qsizetype k = 0; k < table.rows[i].size(); ++k) {
-            const QString &cell = table.rows[i][k];
+        for (const auto [k, cell] : std::views::enumerate(std::as_const(cells))) {
             const bool terminal = k < table.terminals.size();
             if (cell.isEmpty()) {
                 html += terminal ? QLatin1String("<td>&nbsp;</td>") : QLatin1String("<td class=\"nonterm\">&nbsp;</td>");

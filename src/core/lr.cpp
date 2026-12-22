@@ -1,6 +1,7 @@
 #include "lr.h"
 
 #include <QJsonArray>
+#include <ranges>
 
 namespace flaci::lr {
 
@@ -21,17 +22,18 @@ public:
             if (m_position >= m_input.size())
                 m_done = true;
             int token = -1;
-            for (int i = 0; i < m_rules.size() && token < 0; ++i) {
-                const char16_t first = m_position < m_input.size() ? m_input[m_position].unicode() : u'\uffff';
-                if (first < 128 && !m_rules[i].rule.first()[first])
+            const char16_t first = m_position < m_input.size() ? m_input[m_position].unicode() : u'\uffff';
+            for (const auto [i, candidate] : std::views::enumerate(m_rules)) {
+                if (first < 128 && !candidate.rule.first()[first])
                     continue;
-                const qsizetype end = m_rules[i].rule.match(m_input, m_position);
-                if (end < m_position || (end == m_position && i != m_rules.size() - 1))
+                const auto end = candidate.rule.match(m_input, m_position);
+                if (!end || (*end == m_position && i != m_rules.size() - 1))
                     continue;
-                text = m_input.mid(m_position, end - m_position);
+                text = m_input.mid(m_position, *end - m_position);
                 line += int(text.count(QLatin1Char('\n')));
-                m_position = end;
-                token = m_rules[i].token;
+                m_position = *end;
+                token = candidate.token;
+                break;
             }
             if (token > 0)
                 return token;
@@ -83,13 +85,13 @@ Tables Tables::fromJson(const QJsonObject &object)
         const QJsonArray pair = production.toArray();
         result.productions.append({pair.at(0).toInt(), pair.at(1).toInt()});
     }
+    int width = 0;
     for (const int symbol : std::as_const(result.symbols))
-        result.width = std::max(result.width, symbol + 1);
+        width = std::max(width, symbol + 1);
     const QJsonArray table = object.value(QStringLiteral("table")).toArray();
-    result.cells.resize(size_t(table.size()) * size_t(result.width));
-    size_t start = 0;
-    for (const QJsonValue &rowValue : table) {
-        const QJsonObject source = rowValue.toObject();
+    result.actions = Grid<Action>(int(table.size()), width);
+    for (int state = 0; state < result.actions.rows(); ++state) {
+        const QJsonObject source = table[state].toObject();
         for (auto it = source.begin(); it != source.end(); ++it) {
             Action action;
             if (it.value().isArray()) {
@@ -98,9 +100,8 @@ Tables Tables::fromJson(const QJsonObject &object)
             } else {
                 action = {Action::Goto, it.value().toInt()};
             }
-            result.cells[start + size_t(it.key().toInt())] = action;
+            result.actions[state, it.key().toInt()] = action;
         }
-        start += size_t(result.width);
     }
     return result;
 }
@@ -114,7 +115,7 @@ std::any parse(const Tables &tables, const QList<LexerRule> &rules, const QStrin
     int line = 0; // line of the last shifted token, as reported by Jison
     int symbol = lexer.next();
     while (true) {
-        const Action action = tables.action(states.last(), symbol);
+        const Action action = tables.actions[states.last(), symbol];
         switch (action.type) {
         case Action::Shift:
             values.append(lexer.text);
@@ -132,15 +133,15 @@ std::any parse(const Tables &tables, const QList<LexerRule> &rules, const QStrin
             values.remove(values.size() - length, length);
             states.remove(states.size() - length, length);
             values.append(std::move(value));
-            states.append(tables.action(states.last(), lhs).target);
+            states.append(tables.actions[states.last(), lhs].target);
             break;
         }
         case Action::Accept:
             return values.isEmpty() ? std::any() : values.last();
         default: {
             QStringList expected;
-            for (int other = 3; other < tables.width; ++other)
-                if (tables.action(states.last(), other).type != Action::None && tables.terminals.contains(other))
+            for (int other = 3; other < tables.actions.columns(); ++other)
+                if (tables.actions[states.last(), other].type != Action::None && tables.terminals.contains(other))
                     expected.append(QLatin1Char('\'') + tables.terminals.value(other) + QLatin1Char('\''));
             throw Error(QStringLiteral("Parse error on line %1:\n%2\nExpecting %3")
                             .arg(line + 1)

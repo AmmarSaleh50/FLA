@@ -7,6 +7,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <cmath>
+#include <ranges>
 
 namespace flaci {
 
@@ -244,8 +245,7 @@ Grammar parseBNF(const QString &text)
             action = start;
             if (alternative.symbols.isEmpty())
                 action += QLatin1String("{Content:\"EPSILON\", Nodes:[]}");
-            for (int t = 0; t < alternative.symbols.size(); ++t) {
-                const Symbol &symbol = alternative.symbols[t];
+            for (const auto [t, symbol] : std::views::enumerate(std::as_const(alternative.symbols))) {
                 if (t > 0)
                     action += QLatin1Char(',');
                 if (symbol.nonterminal) {
@@ -292,12 +292,12 @@ QString bnfToText(const Grammar &grammar)
         text += rule.name.leftJustified(width) + QStringLiteral(" -> ");
         if (rule.alternatives.isEmpty())
             text += QStringLiteral("EPSILON ");
-        for (int z = 0; z < rule.alternatives.size(); ++z) {
+        for (const auto [z, alternative] : std::views::enumerate(rule.alternatives)) {
             if (z > 0)
                 text += QStringLiteral("| ");
-            if (rule.alternatives[z].symbols.isEmpty())
+            if (alternative.symbols.isEmpty())
                 text += QStringLiteral("EPSILON ");
-            for (const Symbol &symbol : rule.alternatives[z].symbols) {
+            for (const Symbol &symbol : alternative.symbols) {
                 const QString &name = symbol.name;
                 const bool quote = name.contains(NoBreakSpace) || name.contains(QLatin1String("->"))
                     || name.contains(QLatin1String("...")) || name.contains(QLatin1Char('|'));

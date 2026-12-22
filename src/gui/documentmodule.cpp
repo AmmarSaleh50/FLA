@@ -24,6 +24,7 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <ranges>
 
 namespace flaci::gui {
 
@@ -256,8 +257,8 @@ void DocumentModule::reopenItems(const QHash<QString, QString> &ids)
         openItem(ids.value(id, id));
     m_tabs->setCurrentIndex(0);
     const QString current = ids.value(m_closedCurrent, m_closedCurrent);
-    for (int i = 0; i < m_editors.size(); ++i)
-        if (m_editors[i]->item().id == current)
+    for (const auto [i, editor] : std::views::enumerate(std::as_const(m_editors)))
+        if (editor->item().id == current)
             m_tabs->setCurrentIndex(i + 1);
     m_closedItems.clear();
 }
@@ -294,8 +295,8 @@ void DocumentModule::saveAll()
 
 void DocumentModule::openItem(const QString &itemId)
 {
-    for (int i = 0; i < m_editors.size(); ++i) {
-        if (m_editors[i]->item().id == itemId) {
+    for (const auto [i, editor] : std::views::enumerate(std::as_const(m_editors))) {
+        if (editor->item().id == itemId) {
             m_tabs->setCurrentIndex(i + 1);
             return;
         }
@@ -448,10 +449,10 @@ QWidget *DocumentModule::createCard(const Item &item)
         if (!askChange(current))
             return;
         m_store.update(current);
-        for (int i = 0; i < m_editors.size(); ++i) {
-            if (m_editors[i]->item().id == current.id) {
-                m_editors[i]->m_item.name = current.name;
-                m_editors[i]->m_item.description = current.description;
+        for (const auto [i, editor] : std::views::enumerate(std::as_const(m_editors))) {
+            if (editor->item().id == current.id) {
+                editor->m_item.name = current.name;
+                editor->m_item.description = current.description;
                 m_tabs->setTabText(i + 1, tabText(current.name));
             }
         }
@@ -513,8 +514,8 @@ void DocumentModule::layoutCards()
 {
     const int width = std::max(CardWidth + 2 * CardMargin, m_scroll->viewport()->width());
     const int columns = std::max(1, (width - CardMargin) / (CardWidth + CardMargin));
-    for (int i = 0; i < m_cards.size(); ++i)
-        m_cards[i]->move(CardMargin + i % columns * (CardWidth + CardMargin),
+    for (const auto [i, card] : std::views::enumerate(std::as_const(m_cards)))
+        card->move(CardMargin + i % columns * (CardWidth + CardMargin),
                          CardMargin + i / columns * (CardHeight + CardMargin));
     const int rows = int((m_cards.size() + columns - 1) / columns);
     m_cardArea->resize(width, std::max(m_scroll->viewport()->height(), CardMargin + rows * (CardHeight + CardMargin) + 60));

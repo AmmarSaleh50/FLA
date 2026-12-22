@@ -15,6 +15,7 @@
 #include <QRegularExpressionValidator>
 #include <QTimer>
 #include <QToolButton>
+#include <ranges>
 
 namespace flaci::gui {
 
@@ -253,8 +254,8 @@ struct RuleDiagram::Private {
     }
     int indexOfRule(const QString &name) const
     {
-        for (int i = 0; i < rules.size(); ++i)
-            if (rules[i].name == name)
+        for (const auto [i, rule] : std::views::enumerate(rules))
+            if (rule.name == name)
                 return i;
         return -1;
     }
@@ -638,19 +639,18 @@ private:
     /// Innermost item at a position.
     RuleSelection itemAt(const QPointF &position) const
     {
-        for (int r = 0; r < d.layout.rules.size(); ++r) {
-            const RuleLayout &rule = d.layout.rules[r];
+        for (const auto [r, rule] : std::views::enumerate(std::as_const(d.layout.rules))) {
             if (!rule.rect.contains(position))
                 continue;
-            for (int a = 0; a < rule.alternatives.size(); ++a) {
-                if (!rule.alternatives[a].rect.contains(position))
+            for (const auto [a, alternative] : std::views::enumerate(rule.alternatives)) {
+                if (!alternative.rect.contains(position))
                     continue;
-                for (int e = 0; e < rule.alternatives[a].elements.size(); ++e)
-                    if (rule.alternatives[a].elements[e].contains(position))
-                        return {r, a, e};
-                return {r, a};
+                for (const auto [e, element] : std::views::enumerate(alternative.elements))
+                    if (element.contains(position))
+                        return {int(r), int(a), int(e)};
+                return {int(r), int(a)};
             }
-            return {r};
+            return {int(r)};
         }
         return {};
     }

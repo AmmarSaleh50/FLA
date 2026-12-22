@@ -1,5 +1,6 @@
 // Table driven LR parser with the lexer of Jison generated parsers.
 #pragma once
+#include "grid.h"
 #include "js.h"
 #include "scanner.h"
 
@@ -9,7 +10,6 @@
 #include <QMap>
 #include <any>
 #include <functional>
-#include <vector>
 
 namespace flaci::lr {
 
@@ -24,10 +24,7 @@ struct Tables {
     QHash<QString, int> symbols;
     QMap<int, QString> terminals;           ///< printable terminals by symbol id
     QList<std::pair<int, int>> productions; ///< (left hand side, length)
-    std::vector<Action> cells; ///< of all symbols for each state
-    int width = 0;             ///< number of symbols
-
-    Action action(int state, int symbol) const { return cells[size_t(state) * size_t(width) + size_t(symbol)]; }
+    Grid<Action> actions;                   ///< [state, symbol]
 
     /// Reads tables in the notation Jison emits ("symbols_", "terminals_", "productions_", "table").
     static Tables fromJson(const QJsonObject &object);

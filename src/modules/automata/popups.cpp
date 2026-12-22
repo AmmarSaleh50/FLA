@@ -18,6 +18,7 @@
 #include <QVBoxLayout>
 #include <functional>
 #include <limits>
+#include <ranges>
 
 namespace flaci::automata {
 
@@ -244,8 +245,8 @@ void TransitionPopup::rebuild()
         list = new QWidget;
         auto *rows = new QVBoxLayout(list);
         rows->setContentsMargins(0, 0, 8, 0);
-        for (int i = 0; i < transition->labels.size(); ++i)
-            rows->addWidget(createLabelRow(i, transition->labels[i]));
+        for (const auto [i, label] : std::views::enumerate(transition->labels))
+            rows->addWidget(createLabelRow(i, label));
     }
     auto *area = new QScrollArea;
     area->setFrameShape(QFrame::NoFrame);
@@ -304,8 +305,7 @@ QWidget *TransitionPopup::createSymbolButtons(const Transition &transition)
     QStringList symbols = m_document->automaton().alphabet;
     if (m_document->type() == AutomatonType::NEA)
         symbols.append(QString());
-    for (int i = 0; i < symbols.size(); ++i) {
-        const QString symbol = symbols[i];
+    for (const auto [i, symbol] : std::views::enumerate(std::as_const(symbols))) {
         QPushButton *button = textButton(symbol.isEmpty() ? Epsilon : buttonText(symbol), transition.hasPlain(symbol));
         button->setObjectName(QStringLiteral("symbol_") + symbol);
         button->setMinimumWidth(60);
@@ -355,9 +355,9 @@ QWidget *TransitionPopup::createLabelRow(int index, const Label &label)
         symbols->setSpacing(0);
         if (label.push.isEmpty())
             symbols->addWidget(new QLabel(Epsilon));
-        for (int i = 0; i < label.push.size(); ++i) { // a click removes the symbol
+        for (const auto [i, symbol] : std::views::enumerate(label.push)) { // a click removes the symbol
             auto *button = new QToolButton;
-            button->setText(buttonText(label.push[i]));
+            button->setText(buttonText(symbol));
             button->setStyleSheet(QStringLiteral("padding: 2px 3px;"));
             connect(button, &QToolButton::clicked, this, [this, modify, i] {
                 modify([i](Label &changed) { changed.push.removeAt(i); });

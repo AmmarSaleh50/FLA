@@ -27,7 +27,8 @@ Running generated compilers is still faster in Electron (5000 terms: 9 ms, C++ 1
 
 ## Build
 
-Needs CMake 3.21, a C++23 compiler and Qt 6.5 or later with the modules Core, Gui, Widgets, Svg, Qml, Network and Test.
+Needs CMake 3.21, a compiler and standard library with C++23 (tried: GCC 13), and Qt 6.5 or later with the modules Core, Gui,
+Widgets, Svg, Qml, Network and Test.
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=<path to Qt>

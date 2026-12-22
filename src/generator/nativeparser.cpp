@@ -1,4 +1,5 @@
 #include "nativeparser.h"
+#include "core/grid.h"
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -92,14 +93,12 @@ void findCopies(QStringView actions, std::vector<Production> &productions)
 
 struct NativeParser::Data {
     std::vector<Production> productions;
-    std::vector<Cell> cells;
-    int symbols = 0; ///< cells of a state
-    int states = 0;
+    Grid<Cell> cells; ///< [state, symbol]
     Scanner scanner;
 
     Cell cell(int state, int symbol) const
     {
-        return symbol >= 0 && symbol < symbols ? cells[size_t(state) * size_t(symbols) + size_t(symbol)] : Cell();
+        return symbol >= 0 && symbol < cells.columns() ? cells[state, symbol] : Cell();
     }
 };
 
@@ -107,10 +106,10 @@ std::optional<NativeParser> NativeParser::create(QStringView table, QStringView 
                                                  QStringView scannerActions, QStringView scannerRules)
 {
     const std::optional<QStringList> rules = separateRules(scannerRules);
-    const std::optional<QList<int>> symbols = returnedSymbols(scannerActions);
-    if (!rules || !symbols)
+    const std::optional<QList<int>> tokens = returnedSymbols(scannerActions);
+    if (!rules || !tokens)
         return std::nullopt;
-    std::optional<Scanner> scanner = Scanner::create(*rules, *symbols);
+    std::optional<Scanner> scanner = Scanner::create(*rules, *tokens);
     if (!scanner)
         return std::nullopt;
     auto data = std::make_shared<Data>();
@@ -122,26 +121,27 @@ std::optional<NativeParser> NativeParser::create(QStringView table, QStringView 
     findCopies(parserActions, data->productions);
 
     const QJsonArray rows = QJsonDocument::fromJson(table.toUtf8()).array();
+    const int states = int(rows.size());
+    int symbols = 0;
     for (const Production &production : data->productions)
-        data->symbols = std::max(data->symbols, production.symbol + 1);
+        symbols = std::max(symbols, production.symbol + 1);
     for (const QJsonValue &row : rows)
         for (const QString &key : row.toObject().keys())
-            data->symbols = std::max(data->symbols, key.toInt() + 1);
-    data->states = int(rows.size());
-    if (rows.isEmpty() || qint64(data->states) * data->symbols > MaximumCells)
+            symbols = std::max(symbols, key.toInt() + 1);
+    if (rows.isEmpty() || qint64(states) * symbols > MaximumCells)
         return std::nullopt;
-    data->cells.resize(size_t(data->states) * size_t(data->symbols));
-    for (int state = 0; state < data->states; ++state) {
+    data->cells = Grid<Cell>(states, symbols);
+    for (int state = 0; state < states; ++state) {
         const QJsonObject row = rows[state].toObject();
         for (auto it = row.constBegin(); it != row.constEnd(); ++it) {
             const QJsonArray action = it->toArray();
             const Cell cell = it->isArray() ? Cell{Cell::Kind(action.at(0).toInt()), action.at(1).toInt()}
                                             : Cell{Cell::Goto, it->toInt(-1)};
-            const int limit = cell.kind == Cell::Reduce ? int(data->productions.size()) : data->states;
+            const int limit = cell.kind == Cell::Reduce ? int(data->productions.size()) : states;
             if (cell.kind < Cell::Shift || (it->isArray() && cell.kind > Cell::Accept) || cell.target < 0
                 || cell.target >= limit)
                 return std::nullopt;
-            data->cells[size_t(state) * size_t(data->symbols) + size_t(it.key().toInt())] = cell;
+            data->cells[state, it.key().toInt()] = cell;
         }
     }
     NativeParser result;

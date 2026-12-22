@@ -31,6 +31,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidgetAction>
+#include <ranges>
 
 namespace flaci::automata {
 
@@ -227,9 +228,9 @@ QWidget *AutomatonEditor::createToolBar()
     const QString alphabet = isPushdown(type) ? T("ALPHABETS") : T("ALPHABET");
     m_sideButtons = {addTool(bar, white(InfoCircle), {}, T("AUTOEDIT.DEFINITION")),
                      addTool(bar, {}, {}, QStringLiteral("Σ  ") + alphabet)};
-    for (int page = 0; page < m_sideButtons.size(); ++page) {
-        m_sideButtons[page]->setCheckable(true);
-        connect(m_sideButtons[page], &QToolButton::clicked, this, [this, page] {
+    for (const auto [page, button] : std::views::enumerate(std::as_const(m_sideButtons))) {
+        button->setCheckable(true);
+        connect(button, &QToolButton::clicked, this, [this, page] {
             closePopups();
             showSidePage(m_sidePage == page ? int(NoPage) : page);
         });
@@ -437,8 +438,8 @@ void AutomatonEditor::showSidePage(int page)
     m_definition->setVisible(page == DefinitionPage);
     m_alphabets->setVisible(page == AlphabetPage);
     m_sideButtons[DefinitionPage]->setIcon(icon(InfoCircle, page == DefinitionPage ? color::Accent : QColor(Qt::white)));
-    for (int i = 0; i < m_sideButtons.size(); ++i)
-        m_sideButtons[i]->setChecked(i == page);
+    for (const auto [i, button] : std::views::enumerate(std::as_const(m_sideButtons)))
+        button->setChecked(i == page);
 }
 
 void AutomatonEditor::setSimulationVisible(bool visible)

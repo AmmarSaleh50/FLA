@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <limits>
+#include <ranges>
+#include <utility>
 #include <utility>
 
 namespace flaci {
@@ -297,7 +299,7 @@ public:
         case Node::Repeat:
             return node.children[0].kind == Node::Set ? repeatSet(node, at, rest) : repeat(node, 0, at, rest);
         }
-        return -1;
+        std::unreachable();
     }
 
 private:
@@ -400,12 +402,15 @@ std::optional<ScannerRule> ScannerRule::compile(QStringView expression)
     }
 }
 
-qsizetype ScannerRule::match(QStringView text, qsizetype start) const
+std::expected<qsizetype, ScannerRule::Failure> ScannerRule::match(QStringView text, qsizetype start) const
 {
     try {
-        return Matcher(text).match(*m_root, start, nullptr);
+        const qsizetype end = Matcher(text).match(*m_root, start, nullptr);
+        if (end < 0)
+            return std::unexpected(Failure::NoMatch);
+        return end;
     } catch (const TooLong &) {
-        return -2;
+        return std::unexpected(Failure::TooLong);
     }
 }
 
@@ -425,10 +430,10 @@ std::optional<Scanner> Scanner::create(const QStringList &rules, const QList<int
         scanner.m_rules.push_back(*compiled);
     }
     scanner.m_symbols.assign(symbols.cbegin(), symbols.cend());
-    for (size_t c = 0; c < scanner.m_candidates.size(); ++c)
+    for (const auto [c, candidates] : std::views::enumerate(scanner.m_candidates))
         for (size_t i = 0; i + 1 < scanner.m_rules.size(); ++i)
-            if (c == 128 || scanner.m_rules[i].first()[c])
-                scanner.m_candidates[c].push_back(int(i));
+            if (c == 128 || scanner.m_rules[i].first()[size_t(c)])
+                candidates.push_back(int(i));
     return scanner;
 }
 
@@ -443,11 +448,12 @@ std::optional<std::vector<Token>> Scanner::scan(const QString &text) const
         int found = -1;
         qsizetype end = 0;
         for (const int i : m_candidates[std::min<size_t>(text[at].unicode(), 128)]) {
-            end = m_rules[size_t(i)].match(text, at);
-            if (end == -2)
+            const auto match = m_rules[size_t(i)].match(text, at);
+            if (!match && match.error() == ScannerRule::Failure::TooLong)
                 return std::nullopt;
-            if (end > at) {
+            if (match && *match > at) {
                 found = i;
+                end = *match;
                 break;
             }
         }

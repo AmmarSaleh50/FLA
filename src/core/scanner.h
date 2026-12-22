@@ -5,6 +5,7 @@
 #include <QStringList>
 #include <array>
 #include <bitset>
+#include <expected>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -40,8 +41,9 @@ public:
     /// Nothing if the expression uses anything else.
     static std::optional<ScannerRule> compile(QStringView expression);
 
-    /// End of the match at `start`, the one JavaScript finds; -1 without match, -2 if the calculation is too long.
-    qsizetype match(QStringView text, qsizetype start) const;
+    enum class Failure { NoMatch, TooLong }; ///< TooLong: the calculation was given up
+    /// End of the match at `start`, the one JavaScript finds.
+    std::expected<qsizetype, Failure> match(QStringView text, qsizetype start) const;
     /// Characters below 128 a match can start with; all if the match can be empty.
     const std::bitset<128> &first() const { return m_first; }
 

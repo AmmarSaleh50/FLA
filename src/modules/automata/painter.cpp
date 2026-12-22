@@ -9,6 +9,7 @@
 #include <QSvgGenerator>
 #include <cmath>
 #include <numbers>
+#include <ranges>
 
 namespace flaci::automata {
 
@@ -158,14 +159,12 @@ QRectF labelRect(const Transition &transition, const TransitionGeometry &geometr
 QRectF contentBounds(const Automaton &automaton, const AutomatonGeometry &geometry)
 {
     QRectF bounds;
-    for (qsizetype s = 0; s < automaton.states.size(); ++s) {
-        const State &state = automaton.states[s];
+    for (const auto [s, state] : std::views::enumerate(automaton.states)) {
         const double r = state.radius + 1;
         bounds |= QRectF(state.x - r, state.y - r, 2 * r, 2 * r);
         if (state.start)
             bounds |= QRectF(state.x - state.radius * 3, state.y - 24, state.radius * 3, 32);
-        for (qsizetype t = 0; t < state.transitions.size(); ++t) {
-            const Transition &transition = state.transitions[t];
+        for (const auto [t, transition] : std::views::enumerate(state.transitions)) {
             if (const State *target = automaton.stateById(transition.target))
                 bounds |= transitionPath(state, *target, geometry[s][t]).boundingRect().adjusted(-8, -8, 8, 8);
             bounds |= labelRect(transition, geometry[s][t]);
@@ -178,16 +177,15 @@ void paintAutomaton(QPainter &painter, const Automaton &automaton, AutomatonType
                     const AutomatonGeometry &geometry, const Highlight &highlight, const CheckResult *check)
 {
     painter.setRenderHints(QPainter::Antialiasing | QPainter::TextAntialiasing);
-    for (qsizetype s = 0; s < automaton.states.size(); ++s) {
-        const State &state = automaton.states[s];
+    for (const auto [s, state] : std::views::enumerate(std::as_const(automaton.states))) {
         if (state.start)
             paintStart(painter, state);
-        for (int t = 0; t < state.transitions.size(); ++t) {
-            const State *target = automaton.stateById(state.transitions[t].target);
+        for (const auto [t, transition] : std::views::enumerate(std::as_const(state.transitions))) {
+            const State *target = automaton.stateById(transition.target);
             if (!target)
                 continue;
             const TransitionGeometry &g = geometry[s][t];
-            const TransitionRef ref{state.id, t};
+            const TransitionRef ref{state.id, int(t)};
             const QPainterPath path = transitionPath(state, *target, g);
             painter.setBrush(Qt::NoBrush);
             painter.setPen(strokePen());
@@ -209,8 +207,7 @@ void paintAutomaton(QPainter &painter, const Automaton &automaton, AutomatonType
         }
     }
 
-    for (qsizetype s = 0; s < automaton.states.size(); ++s) {
-        const State &state = automaton.states[s];
+    for (const auto [s, state] : std::views::enumerate(std::as_const(automaton.states))) {
         const QPointF centre(state.x, state.y);
         const bool playing = state.id == highlight.playingState;
         QColor halo;
@@ -237,20 +234,19 @@ void paintAutomaton(QPainter &painter, const Automaton &automaton, AutomatonType
     }
 
     painter.setFont(canvasFont());
-    for (qsizetype s = 0; s < automaton.states.size(); ++s) {
-        const State &state = automaton.states[s];
-        for (int t = 0; t < state.transitions.size(); ++t) {
-            const TransitionRef ref{state.id, t};
-            const QList<LabelPart> parts = layoutLabels(state.transitions[t], geometry[s][t]);
-            for (int i = 0; i < parts.size(); ++i) {
+    for (const auto [s, state] : std::views::enumerate(std::as_const(automaton.states))) {
+        for (const auto [t, transition] : std::views::enumerate(std::as_const(state.transitions))) {
+            const TransitionRef ref{state.id, int(t)};
+            const QList<LabelPart> parts = layoutLabels(transition, geometry[s][t]);
+            for (const auto [i, part] : std::views::enumerate(parts)) {
                 if (ref == highlight.playingTransition && i == highlight.playingLabel)
-                    drawShadow(painter, parts[i], PlayShadow);
+                    drawShadow(painter, part, PlayShadow);
                 else if (check && check->states[s].transitions[t].labels.contains(i))
-                    drawShadow(painter, parts[i], color::ErrorHighlight);
+                    drawShadow(painter, part, color::ErrorHighlight);
                 else if (ref == highlight.hoveredTransition && highlight.hoveredLabel)
-                    drawShadow(painter, parts[i], color::Selection);
+                    drawShadow(painter, part, color::Selection);
                 painter.setPen(color::Stroke);
-                drawText(painter, parts[i].position, parts[i].text, Qt::AlignLeft);
+                drawText(painter, part.position, part.text, Qt::AlignLeft);
             }
         }
     }

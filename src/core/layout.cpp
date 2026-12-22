@@ -5,6 +5,7 @@
 #include <limits>
 #include <numbers>
 #include <optional>
+#include <ranges>
 
 namespace flaci {
 
@@ -220,8 +221,7 @@ std::optional<Attempt> layoutAttempt(const Automaton &source, bool rename, QStri
                 places.append(gridPoint(column, row));
 
     QString combination;
-    for (int i = 0; i < a.states.size(); ++i) {
-        State &state = a.states[i];
+    for (const auto [i, state] : std::views::enumerate(a.states)) {
         if (rename)
             state.name = QStringLiteral("q%1").arg(i);
         if (i > 0) {

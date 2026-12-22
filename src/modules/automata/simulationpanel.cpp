@@ -11,6 +11,7 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QVBoxLayout>
+#include <ranges>
 
 namespace flaci::automata {
 
@@ -206,8 +207,7 @@ void SimulationPanel::refreshKeyboard()
     grid->setContentsMargins(0, 0, 0, 0);
     grid->setSpacing(6);
     const QStringList &alphabet = m_document->automaton().alphabet;
-    for (int i = 0; i < alphabet.size(); ++i) {
-        const QString symbol = alphabet[i];
+    for (const auto [i, symbol] : std::views::enumerate(alphabet)) {
         QPushButton *key = textButton(buttonText(symbol), true);
         key->setObjectName(QStringLiteral("key_") + symbol);
         key->setFocusPolicy(Qt::NoFocus);
@@ -254,8 +254,7 @@ void SimulationPanel::refreshLastInputs()
     head->addWidget(caption(T("AUTOEDIT.LASTINPUTS")), 1);
     layout->addLayout(head);
 
-    for (int i = 0; i < automaton.lastInputs.size(); ++i) {
-        const QStringList input = automaton.lastInputs[i];
+    for (const auto [i, input] : std::views::enumerate(automaton.lastInputs)) {
         const int accepted = automaton.acceptCache.value(acceptKey(input));
         auto *row = new QHBoxLayout;
         row->setSpacing(4);

@@ -6,6 +6,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <ranges>
 #include <vector>
 
 namespace flaci {
@@ -14,8 +15,8 @@ namespace {
 
 int indexOfRule(const Grammar &g, const QString &name)
 {
-    for (int i = 0; i < g.rules.size(); ++i)
-        if (g.rules[i].name == name)
+    for (const auto [i, rule] : std::views::enumerate(g.rules))
+        if (rule.name == name)
             return i;
     return -1;
 }

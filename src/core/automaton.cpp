@@ -2,6 +2,7 @@
 
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <ranges>
 
 namespace flaci {
 
@@ -147,8 +148,8 @@ bool Transition::hasPlain(const QString &symbol) const { return indexOfPlain(sym
 
 int Transition::indexOfPlain(const QString &symbol) const
 {
-    for (int i = 0; i < labels.size(); ++i)
-        if (labels[i].shape == Label::Plain && labels[i].read == symbol)
+    for (const auto [i, label] : std::views::enumerate(labels))
+        if (label.shape == Label::Plain && label.read == symbol)
             return i;
     return -1;
 }

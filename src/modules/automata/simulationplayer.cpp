@@ -1,6 +1,7 @@
 #include "simulationplayer.h"
 
 #include <QTimer>
+#include <ranges>
 
 namespace flaci::automata {
 
@@ -37,8 +38,8 @@ void SimulationPlayer::simulate()
     m_result = automata::simulate(m_document->automaton(), m_document->type(), m_input);
     m_document->setAccepted(m_input, m_result.accepted());
     m_trace = 0;
-    for (int i = 0; i < m_result.traces.size(); ++i) {
-        if (m_result.traces[i].accept) {
+    for (const auto [i, trace] : std::views::enumerate(std::as_const(m_result.traces))) {
+        if (trace.accept) {
             m_trace = i;
             break;
         }

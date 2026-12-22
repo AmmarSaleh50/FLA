@@ -16,6 +16,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QVBoxLayout>
+#include <ranges>
 
 namespace flaci::gui {
 
@@ -108,16 +109,16 @@ bool askItemFields(QWidget *parent, const QString &title, ItemFields &fields, co
     auto *group = new QButtonGroup(&dialog);
     if (!choices.isEmpty())
         addCaption(choiceTitle);
-    for (int i = 0; i < choices.size(); ++i) {
+    for (const auto [i, choice] : std::views::enumerate(choices)) {
         auto *radio = new QRadioButton;
-        auto *label = new QLabel(choices[i].second);
+        auto *label = new QLabel(choice.second);
         label->setBuddy(radio);
         auto *row = new QHBoxLayout;
         row->addWidget(radio);
         row->addWidget(label, 1);
         layout->addLayout(row);
         group->addButton(radio, i);
-        radio->setChecked(fields.choice.isEmpty() ? i == 0 : choices[i].first == fields.choice);
+        radio->setChecked(fields.choice.isEmpty() ? i == 0 : choice.first == fields.choice);
     }
     addButtons(dialog, layout, T("SAVE"), T("CANCEL"));
     // a name is required, as in the original

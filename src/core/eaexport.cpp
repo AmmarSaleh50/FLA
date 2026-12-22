@@ -5,6 +5,7 @@
 #include <QMap>
 #include <cmath>
 #include <functional>
+#include <ranges>
 #include <tuple>
 
 namespace flaci {
@@ -487,8 +488,8 @@ QString eaToRegex(const Automaton &automaton)
         throw emptyLanguage;
     KleeneConstruction construction(a);
     Expression result = combine('|', {});
-    for (int i = 0; i < a.states.size(); ++i)
-        if (a.states[i].final)
+    for (const auto [i, state] : std::views::enumerate(a.states))
+        if (state.final)
             if (const auto expression = construction.get(int(a.states.size()), start, i))
                 result.set.append(*expression);
     if (result.set.isEmpty())
