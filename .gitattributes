@@ -1,2 +1,5 @@
 # Keep every file byte for byte: tests compare with recorded results
 * -text
+# Third-party libraries do not count in the language statistics
+resources/js/*.min.js linguist-vendored
+resources/js/audiosynth.js linguist-vendored
