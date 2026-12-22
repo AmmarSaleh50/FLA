@@ -14,7 +14,7 @@
 #include <QCloseEvent>
 #include <QDesktopServices>
 #include <QGraphicsDropShadowEffect>
-#include <QGridLayout>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
 #include <QScrollArea>
@@ -33,6 +33,7 @@ constexpr ModuleId AllModules[] = {ModuleId::Home,     ModuleId::Languages, Modu
 
 constexpr char16_t InfoCircle = 0xf05a;
 constexpr char16_t Book = 0xf02d;
+constexpr int TilesPerRow = 3;
 constexpr int SynchronizeRetry = 500;
 constexpr int LogoutTimeout = 15000;
 constexpr int QuitTimeout = 5000;
@@ -41,10 +42,10 @@ class HomePage : public Module {
 public:
     explicit HomePage(QWidget *parent) : Module(parent)
     {
-        auto *grid = new QGridLayout(this);
-        grid->setSpacing(24);
-        grid->setAlignment(Qt::AlignCenter);
-        int index = 0;
+        auto *rows = new QVBoxLayout(this);
+        rows->setSpacing(24);
+        rows->setAlignment(Qt::AlignCenter);
+        QHBoxLayout *row = nullptr;
         for (ModuleId id : AllModules) {
             if (id == ModuleId::Home)
                 continue;
@@ -63,8 +64,13 @@ public:
             shadow->setColor(QColor(0, 0, 0, 80));
             button->setGraphicsEffect(shadow);
             connect(button, &QToolButton::clicked, this, [id] { Navigator::instance().open(id); });
-            grid->addWidget(button, index / 3, index % 3);
-            ++index;
+            if (!row || row->count() == TilesPerRow) {
+                row = new QHBoxLayout;
+                row->setSpacing(24);
+                row->setAlignment(Qt::AlignCenter); // the last row may be shorter
+                rows->addLayout(row);
+            }
+            row->addWidget(button);
             m_buttons.insert(id, button);
         }
         HomePage::retranslate();
