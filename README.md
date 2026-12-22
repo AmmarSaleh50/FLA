@@ -28,7 +28,7 @@ On Windows the compiler and Qt must be in the `PATH`, e.g. with Qt 6.8.3 and Min
 
 ```sh
 export PATH="<Qt>/Tools/mingw1310_64/bin:<Qt>/6.8.3/mingw_64/bin:$PATH"
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PWD/.toolchain/6.8.3/mingw_64" -DCMAKE_CXX_COMPILER=g++
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="<Qt>/6.8.3/mingw_64" -DCMAKE_CXX_COMPILER=g++
 ```
 
 It has been built and all tests pass on Windows 11 (MinGW 13.1) and Ubuntu 24.04 (GCC 13.3). macOS has not been tried.
