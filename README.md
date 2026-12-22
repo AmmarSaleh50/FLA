@@ -5,7 +5,7 @@
 [![Ubuntu 26.04](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/ubuntu-26.04.yml?branch=main&label=Ubuntu%2026.04&logo=ubuntu&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/ubuntu-26.04.yml)
 [![Fedora](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/fedora.yml?branch=main&label=Fedora&logo=fedora&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/fedora.yml)
 [![Arch Linux](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/arch.yml?branch=main&label=Arch%20Linux&logo=archlinux&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/arch.yml)
-[![Windows](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/windows.yml?branch=main&label=Windows)](https://github.com/AmmarSaleh50/FLA/actions/workflows/windows.yml)
+[![Windows](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/windows.yml?branch=main&label=Windows&logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTEgMWgxMHYxMEgxek0xMyAxaDEwdjEwSDEzek0xIDEzaDEwdjEwSDF6TTEzIDEzaDEwdjEwSDEzeiIvPjwvc3ZnPg%3D%3D)](https://github.com/AmmarSaleh50/FLA/actions/workflows/windows.yml)
 [![macOS](https://img.shields.io/github/actions/workflow/status/AmmarSaleh50/FLA/macos.yml?branch=main&label=macOS&logo=apple&logoColor=white)](https://github.com/AmmarSaleh50/FLA/actions/workflows/macos.yml)
 
 **F**ormal **L**anguages and **A**utomata: a native C++23/Qt 6 port of the theory part of
